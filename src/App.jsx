@@ -11,7 +11,7 @@ const freshStream = (settings) =>
 export default function App() {
   const [inputId, setInputId] = useState('all')
   const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS)))
-  const { settings, queue, idx, matched, lastChunk, held, virtualHeld } = state
+  const { settings, queue, idx, matched, lastChunk, held } = state
   const midi = useMidi(inputId, dispatch)
   const key = useMemo(() => makeKey(settings.tonic, settings.mode), [settings.tonic, settings.mode])
 
@@ -22,7 +22,7 @@ export default function App() {
       const pc = tonicPc(settings.tonic)
       next.tonic = MODES[patch.mode].tonics.find((t) => tonicPc(t) === pc)
     }
-    const regenerate = ['tonic', 'mode', 'source', 'sevenths'].some((k) => k in patch)
+    const regenerate = ['tonic', 'mode', 'source', 'chordType'].some((k) => k in patch)
     dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next) : null })
   }
 
@@ -49,8 +49,6 @@ export default function App() {
   const heldList = [...held]
   const low = Math.min(48, ...heldList.map((n) => n - (n % 12)))
   const high = Math.max(84, ...heldList.map((n) => n - (n % 12) + 12))
-
-  const toggleVirtual = (note) => dispatch({ type: 'toggleVirtual', note })
 
   return (
     <div className="app">
@@ -97,9 +95,21 @@ export default function App() {
         </div>
 
         <div className="field">
+          <span className="field-label">Chords</span>
+          <Segmented
+            value={settings.chordType}
+            onChange={(chordType) => updateSettings({ chordType })}
+            options={[
+              { value: 'triads', label: 'Triads' },
+              { value: 'sevenths', label: 'Sevenths' },
+              { value: 'mixed', label: 'Mixed' },
+            ]}
+          />
+        </div>
+
+        <div className="field">
           <span className="field-label">Options</span>
           <div className="row toggles">
-            <Toggle label="Seventh chords" checked={settings.sevenths} onChange={(v) => updateSettings({ sevenths: v })} />
             <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
             <Toggle label="Hints" checked={settings.showHints} onChange={(v) => updateSettings({ showHints: v })} />
           </div>
@@ -148,19 +158,7 @@ export default function App() {
         low={low}
         high={high}
         held={held}
-        onToggle={toggleVirtual}
       />
-      <p className="footnote">
-        No MIDI device? Click the keys to toggle notes on and off.
-        {virtualHeld.size > 0 && (
-          <>
-            {' '}
-            <button type="button" className="link" onClick={() => dispatch({ type: 'clearVirtual' })}>
-              Release clicked notes
-            </button>
-          </>
-        )}
-      </p>
     </div>
   )
 }
@@ -172,7 +170,7 @@ function MidiStatus({ midi, inputId, setInputId }) {
   if (midi.status === 'unsupported') text = 'Web MIDI not supported in this browser. Try Chrome or Edge.'
   else if (midi.status === 'pending') text = 'Waiting for MIDI permission…'
   else if (midi.status === 'denied') text = 'MIDI access was blocked'
-  else if (connected.length === 0) text = 'No MIDI device connected'
+  else if (connected.length === 0) text = 'No MIDI device connected. Connect one to play.'
   else {
     text = 'MIDI ready'
     tone = 'ok'

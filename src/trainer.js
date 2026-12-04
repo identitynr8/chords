@@ -1,11 +1,11 @@
-// Trainer state: held notes (MIDI + clicked) and an endless queue of chords to play.
+// Trainer state: held MIDI notes and an endless queue of chords to play.
 import { chordMatches } from './theory.js'
 
 export const DEFAULT_SETTINGS = {
   tonic: 'C',
   mode: 'major',
   source: 'progressions',
-  sevenths: false,
+  chordType: 'triads', // 'triads' | 'sevenths' | 'mixed'
   showNames: true,
   showHints: false,
 }
@@ -31,8 +31,6 @@ export function initialState(stream) {
   return withQueue(
     {
       settings: DEFAULT_SETTINGS,
-      midiHeld: new Set(),
-      virtualHeld: new Set(),
       held: new Set(),
       nextId: 0,
     },
@@ -42,9 +40,8 @@ export function initialState(stream) {
 
 // Called on every key change. Once the current chord has been played correctly (`matched`),
 // the page moves on to the next chord only when every key has been released.
-function withHeld(state, midiHeld, virtualHeld) {
-  const held = new Set([...midiHeld, ...virtualHeld])
-  const next = { ...state, midiHeld, virtualHeld, held }
+function withHeld(state, held) {
+  const next = { ...state, held }
   if (!state.matched || held.size > 0) return next
 
   let { queue, idx } = state
@@ -81,18 +78,11 @@ const remove = (set, n) => {
 export function reducer(state, action) {
   switch (action.type) {
     case 'noteOn':
-      return withHeld(state, add(state.midiHeld, action.note), state.virtualHeld)
+      return withHeld(state, add(state.held, action.note))
     case 'noteOff':
-      return withHeld(state, remove(state.midiHeld, action.note), state.virtualHeld)
+      return withHeld(state, remove(state.held, action.note))
     case 'allOff':
-      return withHeld(state, new Set(), state.virtualHeld)
-    case 'toggleVirtual': {
-      const v = state.virtualHeld
-      const next = v.has(action.note) ? remove(v, action.note) : add(v, action.note)
-      return withHeld(state, state.midiHeld, next)
-    }
-    case 'clearVirtual':
-      return withHeld(state, state.midiHeld, new Set())
+      return withHeld(state, new Set())
     case 'check':
       return check(state, action.more)
     case 'settings': {

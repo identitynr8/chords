@@ -129,10 +129,13 @@ const signature = (chunk) => chunk.map((c) => c.name).join(' ')
 
 const RANDOM_CHUNK = 4
 
-function generateOnce(key, { source, sevenths }, previous) {
+// Whether the next chord is a seventh chord; in 'mixed' each chord is picked at random.
+const seventh = (chordType) => chordType === 'sevenths' || (chordType === 'mixed' && Math.random() < 0.5)
+
+function generateOnce(key, { source, chordType }, previous) {
   if (source === 'progressions') {
     return pick(PROGRESSIONS[key.mode]).map((step) =>
-      buildChord(key, parseInt(step, 10) - 1, { harmonic: step.endsWith('h'), seventh: sevenths }),
+      buildChord(key, parseInt(step, 10) - 1, { harmonic: step.endsWith('h'), seventh: seventh(chordType) }),
     )
   }
   // Random: start on the tonic only at the very beginning, never repeat a chord back to back.
@@ -142,7 +145,7 @@ function generateOnce(key, { source, sevenths }, previous) {
     const d = last == null ? 0 : Math.floor(Math.random() * 7)
     if (d !== last) degrees.push((last = d))
   }
-  return degrees.map((d) => buildChord(key, d, { seventh: sevenths }))
+  return degrees.map((d) => buildChord(key, d, { seventh: seventh(chordType) }))
 }
 
 /**

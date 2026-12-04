@@ -68,14 +68,6 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-button.link {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-}
-
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -256,11 +248,9 @@ button.link {
   display: flex;
   height: 170px;
   user-select: none;
-  touch-action: manipulation;
 }
 
 .key {
-  padding: 0;
   border-radius: 0 0 6px 6px;
 }
 
@@ -278,14 +268,6 @@ button.link {
   z-index: 1;
   background: var(--key-black);
   border: 1px solid #000;
-}
-
-.key:hover {
-  border-color: inherit;
-}
-
-.key.white:hover {
-  border-color: #b9b9c4;
 }
 
 .key.hint {
@@ -322,9 +304,3 @@ button.link {
   color: #fff;
 }
 
-.footnote {
-  margin: -8px 0 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-}

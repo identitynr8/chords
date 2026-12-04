@@ -3,7 +3,8 @@ import { noteLabel } from './theory'
 const BLACK = new Set([1, 3, 6, 8, 10])
 const isBlack = (n) => BLACK.has(n % 12)
 
-export function Keyboard({ low, high, held, hint, feedbackPcs, onToggle }) {
+/** Display-only keyboard showing the keys held on the MIDI device. */
+export function Keyboard({ low, high, held, hint, feedbackPcs }) {
   const notes = []
   for (let n = low; n <= high; n++) notes.push(n)
   const whites = notes.filter((n) => !isBlack(n))
@@ -28,32 +29,20 @@ export function Keyboard({ low, high, held, hint, feedbackPcs, onToggle }) {
       continue
     }
     blackKeys.push(
-      <button
+      <div
         key={n}
-        type="button"
         className={classFor(n)}
         style={{ left: `${(whiteIndex + 1) * w - w * 0.3}%`, width: `${w * 0.6}%` }}
-        onPointerDown={() => onToggle(n)}
-        aria-label={noteLabel(n)}
-        aria-pressed={held.has(n)}
       />,
     )
   }
 
   return (
-    <div className="keyboard">
+    <div className="keyboard" aria-hidden="true">
       {whites.map((n) => (
-        <button
-          key={n}
-          type="button"
-          className={classFor(n)}
-          style={{ width: `${w}%` }}
-          onPointerDown={() => onToggle(n)}
-          aria-label={noteLabel(n)}
-          aria-pressed={held.has(n)}
-        >
+        <div key={n} className={classFor(n)} style={{ width: `${w}%` }}>
           {n % 12 === 0 && <span className="key-label">{noteLabel(n)}</span>}
-        </button>
+        </div>
       ))}
       {blackKeys}
     </div>
