@@ -302,7 +302,6 @@ input:focus-visible {
 
 .chord-card.current {
   border-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .chord-card.current.matched {
