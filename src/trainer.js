@@ -27,41 +27,44 @@ export function initialState(seq) {
   }
 }
 
+// Notes of a chord never land at exactly the same moment, so a chord is only judged once
+// the held keys have been steady for this long (the app dispatches 'check' after it).
+export const SETTLE_MS = 80
+
+// Called on every key change: tracks held notes, starts the timer and lifts the release lock.
 function withHeld(state, midiHeld, virtualHeld, time) {
   const held = new Set([...midiHeld, ...virtualHeld])
-  return advance({ ...state, midiHeld, virtualHeld, held }, time)
-}
-
-function advance(state, time) {
-  const { held, round, settings } = state
-  let { release } = state
-  if (release) {
-    // Locked until all keys are up or a note outside the matched chord is pressed,
-    // so lifting and re-pressing one finger doesn't count a repeated chord.
-    const outside = [...held].some((n) => !release.includes(n % 12))
-    if (held.size > 0 && !outside) return state
+  let { release, round } = state
+  // After a match the lock holds until all keys are up or a note outside that chord is
+  // pressed, so lifting and re-pressing one finger doesn't count a repeated chord.
+  if (release && (held.size === 0 || [...held].some((n) => !release.includes(n % 12)))) {
     release = null
   }
-  if (held.size === 0 || round.finishedAt != null) return { ...state, release }
-
-  const startedAt = round.startedAt ?? time
-  const target = round.seq[round.idx]
-  if (!chordMatches(held, target, settings.rootInBass)) {
-    return { ...state, release, round: { ...round, startedAt } }
+  if (held.size > 0 && round.startedAt == null && round.finishedAt == null) {
+    round = { ...round, startedAt: time }
   }
+  return { ...state, midiHeld, virtualHeld, held, release, round }
+}
+
+// Called once the held keys have settled: advances if they form the expected chord.
+function check(state, time) {
+  const { held, round, settings, release } = state
+  if (release || held.size === 0 || round.finishedAt != null) return state
+  const target = round.seq[round.idx]
+  if (!chordMatches(held, target, settings.rootInBass)) return state
 
   const idx = round.idx + 1
   const done = idx >= round.seq.length
   let { stats } = state
   if (done) {
-    const t = time - startedAt
+    const t = time - round.startedAt
     stats = { completed: stats.completed + 1, best: stats.best == null ? t : Math.min(stats.best, t) }
   }
   return {
     ...state,
     release: target.pcs,
     stats,
-    round: { ...round, idx, startedAt, finishedAt: done ? time : null },
+    round: { ...round, idx, finishedAt: done ? time : null },
   }
 }
 
@@ -87,6 +90,8 @@ export function reducer(state, action) {
     }
     case 'clearVirtual':
       return withHeld(state, state.midiHeld, new Set(), action.time)
+    case 'check':
+      return check(state, action.time)
     case 'settings':
       return {
         ...state,

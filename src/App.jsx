@@ -3,7 +3,7 @@ import './App.css'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
 import { MODES, generateSequence, hintVoicing, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
-import { DEFAULT_SETTINGS, initialState, reducer } from './trainer'
+import { DEFAULT_SETTINGS, SETTLE_MS, initialState, reducer } from './trainer'
 
 const formatTime = (ms) => `${(ms / 1000).toFixed(1)} s`
 
@@ -34,6 +34,13 @@ export default function App() {
     [key, settings, round.seq],
   )
   const restart = () => dispatch({ type: 'restart' })
+
+  // Judge the chord once the held keys stop changing.
+  useEffect(() => {
+    if (held.size === 0) return
+    const id = setTimeout(() => send({ type: 'check' }), SETTLE_MS)
+    return () => clearTimeout(id)
+  }, [held, send])
 
   // Enter = new sequence
   useEffect(() => {
