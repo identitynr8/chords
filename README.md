@@ -7,7 +7,8 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 ## Features
 
 - **Any key:** all 12 tonics, major or minor, with note names spelled for the key (E♭ major uses A♭ and B♭; G♯ minor's raised 7th is F𝄪).
-- **Endless chord stream:** common progressions played back to back (I–V–vi–IV, ii–V–I, i–iv–V–i, …), or random chords from the key. The page shows three cards: the chord just played, the chord to play now and the one after it. In minor keys, the progressions that use V take it from harmonic minor.
+- **Key signature:** drawn on a treble staff under the key name, with the sharps or flats listed below it.
+- **Endless chord stream:** common progressions played back to back (I–V–vi–IV, ii–V–I, i–iv–V–i, …), or random chords from the key. The page shows three cards: the chord just played, the chord to play now (under a fixed arrow) and the one after it. When you move on, the cards slide left under the arrow. In minor keys, the progressions that use V take it from harmonic minor.
 - **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. Once the chord is right, its card turns green; release all keys to move on to the next chord. The page also names whatever you are playing, e.g. `Am/C`.
 - **Chord types:** triads, seventh chords, or a mix where each chord is randomly one or the other.
 - **Options:**
@@ -46,4 +47,5 @@ One-time setup: in the repository go to **Settings → Pages** and set **Source*
 | `src/trainer.js` | Reducer for trainer state: held notes, the queue of chords and progress |
 | `src/useMidi.js` | Web MIDI hook: access, input list, note on and off events |
 | `src/Keyboard.jsx` | On-screen piano keyboard |
+| `src/KeySignature.jsx` | Key signature on a treble staff |
 | `src/App.jsx` | The page: settings, chord cards, status |

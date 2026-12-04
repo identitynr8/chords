@@ -145,8 +145,53 @@ input:focus-visible {
   padding: 8px 0;
 }
 
+/* Key info on the left, chord cards centred on the page (above the status and keyboard). */
+.stage-top {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
 .key-heading {
-  text-align: center;
+  justify-self: start;
+}
+
+.instructions {
+  justify-self: end;
+  max-width: 220px;
+  margin: 0;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .stage-top {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .key-heading {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .key-heading .key-signature {
+    align-items: center;
+  }
+
+  .instructions {
+    justify-self: center;
+    max-width: none;
+    text-align: center;
+  }
+
+  .stage-top .cards {
+    --card-w: 92px;
+    --card-gap: 8px;
+  }
 }
 
 .key-heading h2 {
@@ -160,34 +205,89 @@ input:focus-visible {
   letter-spacing: 0.04em;
 }
 
-.sequence {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.key-signature {
+  margin: 10px 0 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
-.chord-card {
-  width: 112px;
-  padding: 16px 8px;
+.key-signature svg {
+  color: var(--text);
+  overflow: visible;
+}
+
+.key-signature .clef {
+  font-family: 'Noto Music', Bravura, 'Segoe UI Symbol', 'Apple Symbols', serif;
+}
+
+.key-signature figcaption {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cards {
+  --card-w: 112px;
+  --card-h: 104px;
+  --card-gap: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
+}
+
+.arrow {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A track three cards wide; each card is positioned by its offset from the current chord. */
+.sequence {
+  position: relative;
+  width: calc(3 * var(--card-w) + 2 * var(--card-gap));
+  height: var(--card-h);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chord-card {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--card-w) / 2);
+  width: var(--card-w);
+  height: var(--card-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 4px;
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 12px;
+  transform: translateX(calc(var(--offset) * (var(--card-w) + var(--card-gap))));
   transition:
+    transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1),
+    opacity 0.35s,
     border-color 0.15s,
-    background 0.15s,
-    transform 0.15s;
+    background 0.15s;
 }
 
-.chord-card.placeholder {
-  visibility: hidden;
+/* Cards just outside the track: invisible, so they fade in/out while sliding. */
+.chord-card.offstage {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chord-card {
+    transition: none;
+  }
 }
 
 .chord-card .numeral {
@@ -203,7 +303,6 @@ input:focus-visible {
 .chord-card.current {
   border-color: var(--accent);
   background: var(--accent-soft);
-  transform: translateY(-3px);
 }
 
 .chord-card.current.matched {
@@ -220,7 +319,7 @@ input:focus-visible {
   background: var(--good-soft);
 }
 
-.chord-card.done {
+.chord-card.done:not(.offstage) {
   opacity: 0.55;
 }
 
@@ -236,12 +335,8 @@ input:focus-visible {
   text-align: center;
 }
 
-.status-main {
-  margin: 0;
-  font-size: 1.3rem;
-}
-
 .status-sub {
+  min-height: 1.45em; /* keep the space while no keys are held */
   margin: 0;
   color: var(--muted);
   font-size: 0.95rem;

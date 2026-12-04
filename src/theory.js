@@ -96,6 +96,22 @@ export function tonicPc(tonic) {
   return (LETTER_PC[letter] + ACCIDENTAL_VALUE[tonic.slice(1)] + 12) % 12
 }
 
+const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
+const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F']
+
+/**
+ * Key signature of a key: { type: 'sharp' | 'flat' | null, count, notes }, e.g. E♭ major ->
+ * { type: 'flat', count: 3, notes: ['B♭', 'E♭', 'A♭'] }. Minor keys use their natural scale,
+ * which shares the signature of the relative major.
+ */
+export function keySignature(key) {
+  const sharps = key.scale.filter((n) => n.name.endsWith('♯')).length
+  const flats = key.scale.filter((n) => n.name.endsWith('♭')).length
+  if (sharps) return { type: 'sharp', count: sharps, notes: SHARP_ORDER.slice(0, sharps).map((l) => l + '♯') }
+  if (flats) return { type: 'flat', count: flats, notes: FLAT_ORDER.slice(0, flats).map((l) => l + '♭') }
+  return { type: null, count: 0, notes: [] }
+}
+
 /** Name a pitch class the way it is spelled in the key, if possible. */
 export function pcName(pc, key) {
   const inKey = key.scale.find((n) => n.pc === pc) ?? key.harmonic.find((n) => n.pc === pc)

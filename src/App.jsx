@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import './App.css'
+import { KeySignature } from './KeySignature'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
-import { MODES, generateStream, hintVoicing, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
+import { MODES, generateStream, hintVoicing, identifyChord, keySignature, makeKey, noteLabel, tonicPc } from './theory'
 import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
 const freshStream = (settings) =>
@@ -38,7 +39,8 @@ export default function App() {
   }, [held, key, settings, lastChunk])
 
   const current = queue[idx]
-  const visible = queue.slice(Math.max(0, idx - HISTORY), idx + LOOKAHEAD + 1)
+  const start = Math.max(0, idx - HISTORY)
+  const shown = queue.slice(start, idx + LOOKAHEAD + 1)
   const playing = identifyChord(held, key)
   const hint = useMemo(
     () => new Set(settings.showHints ? hintVoicing(current) : []),
@@ -117,39 +119,52 @@ export default function App() {
       </section>
 
       <main className="stage">
-        <div className="key-heading">
-          <h2>
-            {settings.tonic} {MODES[settings.mode].label.toLowerCase()}
-          </h2>
-          <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
+        <div className="stage-top">
+          <div className="key-heading">
+            <h2>
+              {settings.tonic} {MODES[settings.mode].label.toLowerCase()}
+            </h2>
+            <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
+            <KeySignature signature={keySignature(key)} />
+          </div>
+
+          <div className="cards">
+            <svg className="arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v15m-6-6 6 6 6-6" />
+            </svg>
+            {/* Cards are placed by their offset from the current chord (-1, 0, 1 visible), so when
+                the current chord changes they all slide one slot left under the fixed arrow. */}
+            <ol className="sequence">
+              {shown.map((chord, i) => {
+                const offset = start + i - idx
+                const state =
+                  offset === 0 ? (matched ? 'current matched' : 'current') : offset < 0 ? 'done' : 'pending'
+                const hidden = Math.abs(offset) > 1
+                return (
+                  <li
+                    key={chord.id}
+                    className={`chord-card ${state}${hidden ? ' offstage' : ''}`}
+                    style={{ '--offset': offset }}
+                    aria-hidden={hidden || undefined}
+                    aria-current={offset === 0 ? 'step' : undefined}
+                  >
+                    <span className="numeral">{chord.numeral}</span>
+                    <span className="chord-name">
+                      {settings.showNames || state === 'done' || state === 'current matched' ? chord.name : '?'}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+
+          <p className="instructions">Hold all notes of the chord at once. Any voicing works.</p>
         </div>
 
-        <ol className="sequence">
-          {/* Keep the current chord in the middle before any chord has been played. */}
-          {idx === 0 && <li className="chord-card placeholder" aria-hidden="true" />}
-          {visible.map((chord) => {
-            const state =
-              chord === current ? (matched ? 'current matched' : 'current') : chord.id < current.id ? 'done' : 'pending'
-            return (
-              <li key={chord.id} className={`chord-card ${state}`}>
-                <span className="numeral">{chord.numeral}</span>
-                <span className="chord-name">
-                  {settings.showNames || state === 'done' || state === 'current matched' ? chord.name : '?'}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-
         <div className="status" aria-live="polite">
-          <p className="status-main">
-            Play <strong>{current.numeral}</strong>
-            {settings.showNames && <> ({current.name})</>}
-          </p>
           <p className="status-sub">
-            {held.size === 0
-              ? 'Hold all notes of the chord at once. Any voicing works.'
-              : `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
+            {held.size > 0 &&
+              `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
           </p>
         </div>
       </main>
