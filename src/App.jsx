@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import './App.css'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
-import { MODES, generateStream, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
+import { MODES, generateStream, hintVoicing, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
 import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
 const freshStream = (settings) =>
@@ -40,6 +40,10 @@ export default function App() {
   const current = queue[idx]
   const visible = queue.slice(Math.max(0, idx - HISTORY), idx + LOOKAHEAD + 1)
   const playing = identifyChord(held, key)
+  const hint = useMemo(
+    () => new Set(settings.showHints ? hintVoicing(current) : []),
+    [settings.showHints, current],
+  )
 
   // Keyboard range C3–C6, widened if notes outside it are held.
   const heldList = [...held]
@@ -151,7 +155,8 @@ export default function App() {
       </main>
 
       <Keyboard
-        targetPcs={settings.showHints ? new Set(current.pcs) : null}
+        hint={hint}
+        feedbackPcs={settings.showHints ? new Set(current.pcs) : null}
         low={low}
         high={high}
         held={held}
