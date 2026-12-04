@@ -36,6 +36,12 @@ npm run lint     # oxlint
 
 The output of `npm run build` is a set of static files: you can host them on any static host.
 
+## Deployment
+
+`.github/workflows/deploy.yml` lints and builds the app, then publishes it to GitHub Pages. It runs on every push to `main`, or by hand from the Actions tab. The base path is set automatically: `/<repo>/` for a project site, `/` for a user or organization site.
+
+One-time setup: in the repository go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+
 ## Project structure
 
 | File | Purpose |
