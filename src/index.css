@@ -1,18 +1,21 @@
 :root {
-  --bg: #f7f7f9;
-  --surface: #ffffff;
-  --text: #1c1c22;
-  --muted: #6b6b78;
-  --border: #e2e2e8;
-  --accent: #5b4bf5;
-  --accent-soft: rgba(91, 75, 245, 0.12);
-  --good: #1f9d63;
-  --good-soft: rgba(31, 157, 99, 0.14);
-  --bad: #d9434a;
-  --warn: #b7791f;
-  --warn-soft: rgba(183, 121, 31, 0.14);
-  --key-white: #ffffff;
-  --key-black: #22222a;
+  --bg: #faf6f0;
+  --surface: #fffdf9;
+  --text: #2a211b;
+  --muted: #7a6a5e;
+  --border: #e9dfd3;
+  --accent: #b34a25;
+  --accent-soft: rgba(179, 74, 37, 0.12);
+  --on-accent: #ffffff;
+  --good: #426b1e;
+  --good-soft: rgba(66, 107, 30, 0.14);
+  --bad: #b8322a;
+  --warn: #875a08;
+  --warn-soft: rgba(176, 122, 18, 0.14);
+  --key-white: #fffdf8;
+  --key-black: #2b211b;
+  --key-edge: #cbbdaf;
+  --key-label: #8a7b6e;
 
   font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -23,20 +26,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131318;
-    --surface: #1c1c23;
-    --text: #ececf1;
-    --muted: #9a9aa8;
-    --border: #2d2d38;
-    --accent: #8b7fff;
-    --accent-soft: rgba(139, 127, 255, 0.16);
-    --good: #3cc485;
-    --good-soft: rgba(60, 196, 133, 0.16);
-    --bad: #f06a70;
-    --warn: #e0a84a;
-    --warn-soft: rgba(224, 168, 74, 0.16);
-    --key-white: #e9e9ee;
-    --key-black: #0c0c10;
+    --bg: #17120e;
+    --surface: #211a15;
+    --text: #f3ebe2;
+    --muted: #a8988a;
+    --border: #3a2f27;
+    --accent: #e98a5b;
+    --accent-soft: rgba(233, 138, 91, 0.16);
+    --on-accent: #1a120c;
+    --good: #9cc46a;
+    --good-soft: rgba(156, 196, 106, 0.16);
+    --bad: #ef6a5a;
+    --warn: #e5b155;
+    --warn-soft: rgba(229, 177, 85, 0.16);
+    --key-white: #f1e9df;
+    --key-black: #0f0b08;
+    --key-edge: #9c8d80;
+    --key-label: #7a6a5e;
   }
 }
 
