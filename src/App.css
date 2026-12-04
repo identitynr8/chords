@@ -68,27 +68,12 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
 button.link {
   border: none;
   background: none;
   padding: 0;
   color: var(--accent);
   text-decoration: underline;
-}
-
-kbd {
-  font: 0.75rem ui-monospace, monospace;
-  padding: 1px 5px;
-  margin-left: 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  opacity: 0.85;
 }
 
 .controls {
@@ -230,12 +215,15 @@ kbd {
   background: var(--good-soft);
 }
 
+.chord-card.done {
+  opacity: 0.55;
+}
+
 .chord-card.done .chord-name {
   color: var(--good);
 }
 
 .status {
-  min-height: 92px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -248,29 +236,16 @@ kbd {
   font-size: 1.3rem;
 }
 
-.status-main.success {
-  color: var(--good);
-  font-weight: 600;
-}
-
 .status-sub {
   margin: 0;
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
 .stats {
+  margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
-  margin-left: 8px;
 }
 
 .keyboard {

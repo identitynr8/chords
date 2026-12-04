@@ -1,20 +1,18 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import './App.css'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
-import { MODES, generateSequence, hintVoicing, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
-import { DEFAULT_SETTINGS, SETTLE_MS, initialState, reducer } from './trainer'
+import { MODES, generateStream, hintVoicing, identifyChord, makeKey, noteLabel, tonicPc } from './theory'
+import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
-const formatTime = (ms) => `${(ms / 1000).toFixed(1)} s`
+const freshStream = (settings) =>
+  generateStream(makeKey(settings.tonic, settings.mode), settings, null, LOOKAHEAD + 1)
 
 export default function App() {
   const [inputId, setInputId] = useState('all')
-  const [state, dispatch] = useReducer(reducer, null, () =>
-    initialState(generateSequence(makeKey(DEFAULT_SETTINGS.tonic, DEFAULT_SETTINGS.mode), DEFAULT_SETTINGS)),
-  )
-  const { settings, round, stats, held, virtualHeld } = state
-  const send = useCallback((action) => dispatch({ ...action, time: performance.now() }), [])
-  const midi = useMidi(inputId, send)
+  const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS)))
+  const { settings, queue, idx, lastChunk, played, held, virtualHeld } = state
+  const midi = useMidi(inputId, dispatch)
   const key = useMemo(() => makeKey(settings.tonic, settings.mode), [settings.tonic, settings.mode])
 
   function updateSettings(patch) {
@@ -24,40 +22,26 @@ export default function App() {
       const pc = tonicPc(settings.tonic)
       next.tonic = MODES[patch.mode].tonics.find((t) => tonicPc(t) === pc)
     }
-    const regenerate = ['tonic', 'mode', 'source', 'length', 'sevenths'].some((k) => k in patch)
-    const seq = regenerate ? generateSequence(makeKey(next.tonic, next.mode), next, round.seq) : null
-    dispatch({ type: 'settings', settings: next, seq })
+    const regenerate = ['tonic', 'mode', 'source', 'sevenths'].some((k) => k in patch)
+    dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next) : null })
   }
 
-  const nextSequence = useCallback(
-    () => dispatch({ type: 'newSequence', seq: generateSequence(key, settings, round.seq) }),
-    [key, settings, round.seq],
-  )
-  const restart = () => dispatch({ type: 'restart' })
-
-  // Judge the chord once the held keys stop changing.
+  // Judge the chord once the held keys stop changing. The action carries the continuation
+  // of the chord stream, used if the queue of upcoming chords is running low.
   useEffect(() => {
     if (held.size === 0) return
-    const id = setTimeout(() => send({ type: 'check' }), SETTLE_MS)
+    const id = setTimeout(
+      () => dispatch({ type: 'check', more: generateStream(key, settings, lastChunk, LOOKAHEAD) }),
+      SETTLE_MS,
+    )
     return () => clearTimeout(id)
-  }, [held, send])
+  }, [held, key, settings, lastChunk])
 
-  // Enter = new sequence
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Enter' || ['SELECT', 'BUTTON', 'INPUT'].includes(e.target.tagName)) return
-      e.preventDefault()
-      nextSequence()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [nextSequence])
-
-  const finished = round.finishedAt != null
-  const current = finished ? null : round.seq[round.idx]
+  const current = queue[idx]
+  const visible = queue.slice(Math.max(0, idx - HISTORY), idx + LOOKAHEAD + 1)
   const playing = identifyChord(held, key)
   const hint = useMemo(
-    () => new Set(settings.showHints && current ? hintVoicing(current) : []),
+    () => new Set(settings.showHints ? hintVoicing(current) : []),
     [settings.showHints, current],
   )
 
@@ -66,7 +50,7 @@ export default function App() {
   const low = Math.min(48, ...heldList.map((n) => n - (n % 12)))
   const high = Math.max(84, ...heldList.map((n) => n - (n % 12) + 12))
 
-  const toggleVirtual = (note) => send({ type: 'toggleVirtual', note })
+  const toggleVirtual = (note) => dispatch({ type: 'toggleVirtual', note })
 
   return (
     <div className="app">
@@ -109,19 +93,6 @@ export default function App() {
                 { value: 'random', label: 'Random' },
               ]}
             />
-            {settings.source === 'random' && (
-              <select
-                value={settings.length}
-                onChange={(e) => updateSettings({ length: Number(e.target.value) })}
-                aria-label="Number of chords"
-              >
-                {[3, 4, 5, 6, 8].map((n) => (
-                  <option key={n} value={n}>
-                    {n} chords
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
         </div>
 
@@ -145,10 +116,10 @@ export default function App() {
         </div>
 
         <ol className="sequence">
-          {round.seq.map((chord, i) => {
-            const state = i < round.idx ? 'done' : i === round.idx && !finished ? 'current' : 'pending'
+          {visible.map((chord) => {
+            const state = chord === current ? 'current' : chord.id < current.id ? 'done' : 'pending'
             return (
-              <li key={i} className={`chord-card ${state}`}>
+              <li key={chord.id} className={`chord-card ${state}`}>
                 <span className="numeral">{chord.numeral}</span>
                 <span className="chord-name">
                   {settings.showNames || state === 'done' ? chord.name : '?'}
@@ -159,19 +130,10 @@ export default function App() {
         </ol>
 
         <div className="status" aria-live="polite">
-          {finished ? (
-            <>
-              <p className="status-main success">Done in {formatTime(round.finishedAt - round.startedAt)}</p>
-              <button type="button" className="primary" onClick={nextSequence}>
-                Next sequence <kbd>Enter</kbd>
-              </button>
-            </>
-          ) : (
-            <p className="status-main">
-              Play <strong>{current.numeral}</strong>
-              {settings.showNames && <> ({current.name})</>}
-            </p>
-          )}
+          <p className="status-main">
+            Play <strong>{current.numeral}</strong>
+            {settings.showNames && <> ({current.name})</>}
+          </p>
           <p className="status-sub">
             {held.size === 0
               ? 'Hold all notes of the chord at once. Any voicing works.'
@@ -179,18 +141,7 @@ export default function App() {
           </p>
         </div>
 
-        <div className="actions">
-          <button type="button" onClick={restart}>
-            Restart
-          </button>
-          <button type="button" onClick={nextSequence}>
-            New sequence
-          </button>
-          <span className="stats">
-            Completed: {stats.completed}
-            {stats.best != null && <> · Best: {formatTime(stats.best)}</>}
-          </span>
-        </div>
+        <p className="stats">Chords played: {played}</p>
       </main>
 
       <Keyboard
@@ -198,7 +149,7 @@ export default function App() {
         high={high}
         held={held}
         hint={hint}
-        feedbackPcs={settings.showHints && current ? new Set(current.pcs) : null}
+        feedbackPcs={settings.showHints ? new Set(current.pcs) : null}
         onToggle={toggleVirtual}
       />
       <p className="footnote">
@@ -206,7 +157,7 @@ export default function App() {
         {virtualHeld.size > 0 && (
           <>
             {' '}
-            <button type="button" className="link" onClick={() => send({ type: 'clearVirtual' })}>
+            <button type="button" className="link" onClick={() => dispatch({ type: 'clearVirtual' })}>
               Release clicked notes
             </button>
           </>

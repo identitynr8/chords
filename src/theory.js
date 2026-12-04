@@ -112,6 +112,7 @@ export function buildChord(key, degree, { harmonic = false, seventh = false } = 
   const q = QUALITIES[intervals.join(',')]
   const base = NUMERALS[degree]
   return {
+    degree,
     numeral: (q.upper ? base : base.toLowerCase()) + q.numeral,
     name: root.name + q.suffix,
     root,
@@ -124,30 +125,48 @@ function pick(list) {
   return list[Math.floor(Math.random() * list.length)]
 }
 
-function signature(seq) {
-  return seq.map((c) => c.name).join(' ')
-}
+const signature = (chunk) => chunk.map((c) => c.name).join(' ')
 
-function generateOnce(key, { source, sevenths, length }) {
+const RANDOM_CHUNK = 4
+
+function generateOnce(key, { source, sevenths }, previous) {
   if (source === 'progressions') {
     return pick(PROGRESSIONS[key.mode]).map((step) =>
       buildChord(key, parseInt(step, 10) - 1, { harmonic: step.endsWith('h'), seventh: sevenths }),
     )
   }
-  const degrees = [0]
-  while (degrees.length < length) {
-    const d = Math.floor(Math.random() * 7)
-    if (d !== degrees[degrees.length - 1]) degrees.push(d)
+  // Random: start on the tonic only at the very beginning, never repeat a chord back to back.
+  const degrees = []
+  let last = previous ? previous[previous.length - 1].degree : null
+  while (degrees.length < RANDOM_CHUNK) {
+    const d = last == null ? 0 : Math.floor(Math.random() * 7)
+    if (d !== last) degrees.push((last = d))
   }
   return degrees.map((d) => buildChord(key, d, { seventh: sevenths }))
 }
 
-/** A new chord sequence, avoiding an exact repeat of the previous one when possible. */
-export function generateSequence(key, options, previous) {
+/**
+ * The next chunk of the endless chord stream (a whole progression, or a few random chords).
+ * Avoids repeating the previous chunk when possible, and never repeats the chord just played:
+ * a progression that starts on it continues from its second chord instead.
+ */
+function generateChunk(key, options, previous) {
   const prevSig = previous ? signature(previous) : null
-  let seq = generateOnce(key, options)
-  for (let i = 0; i < 8 && signature(seq) === prevSig; i++) seq = generateOnce(key, options)
-  return seq
+  let chunk = generateOnce(key, options, previous)
+  for (let i = 0; i < 8 && signature(chunk) === prevSig; i++) chunk = generateOnce(key, options, previous)
+  if (previous && chunk[0].name === previous[previous.length - 1].name) chunk = chunk.slice(1)
+  return chunk
+}
+
+/** At least `minCount` more chords continuing after `previous` (the last chunk generated). */
+export function generateStream(key, options, previous, minCount) {
+  const chords = []
+  let last = previous
+  while (chords.length < minCount) {
+    last = generateChunk(key, options, last)
+    chords.push(...last)
+  }
+  return { chords, lastChunk: last }
 }
 
 /** True when the held MIDI notes are exactly the chord's pitch classes (any voicing / doubling). */

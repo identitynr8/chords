@@ -1,24 +1,22 @@
 # Chord Trainer
 
-A browser page for practising chord progressions on a MIDI keyboard. Pick a key, and the page gives you a sequence of chords from that key. Play each one on your MIDI keyboard to move to the next.
+A browser page for practising chord progressions on a MIDI keyboard. Pick a key, and the page gives you an endless stream of chords from that key. Play each one on your MIDI keyboard. The page waits until you play the right chord, then moves to the next one.
 
 It is a purely frontend app (React + Vite). There is no backend: MIDI input comes straight from the browser through the [Web MIDI API](https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API).
 
 ## Features
 
 - **Any key:** all 12 tonics, major or minor, with note names spelled for the key (E♭ major uses A♭ and B♭; G♯ minor's raised 7th is F𝄪).
-- **Sequences:** common progressions (I–V–vi–IV, ii–V–I, i–iv–V–i, …) or random chords from the key (3–8 chords). In minor keys, the progressions that use V take it from harmonic minor.
+- **Endless chord stream:** common progressions played back to back (I–V–vi–IV, ii–V–I, i–iv–V–i, …), or random chords from the key. The page shows the last two chords played, the current one and the next three. In minor keys, the progressions that use V take it from harmonic minor.
 - **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. The page also names whatever you are playing, e.g. `Am/C`.
 - **Options:**
   - Seventh chords.
   - Show chord names: turn off to see only Roman numerals.
   - Root in bass: only root position counts.
   - Hints: shows the target notes on the on-screen keyboard and colours held keys green or red.
-- **Progress:** each sequence is timed. The page shows sequences completed and your best time for the session.
+- **Progress:** a count of chords played.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
 - **No device?** Click the on-screen keys to toggle notes on and off.
-
-Keyboard shortcut: <kbd>Enter</kbd> starts a new sequence.
 
 ## Browser support
 
@@ -47,7 +45,7 @@ One-time setup: in the repository go to **Settings → Pages** and set **Source*
 | File | Purpose |
 | --- | --- |
 | `src/theory.js` | Key spelling, diatonic chords, progressions, chord matching and naming |
-| `src/trainer.js` | Reducer for trainer state: held notes, current sequence, progress and stats |
+| `src/trainer.js` | Reducer for trainer state: held notes, the queue of chords and progress |
 | `src/useMidi.js` | Web MIDI hook: access, input list, note on and off events |
 | `src/Keyboard.jsx` | On-screen piano keyboard |
 | `src/App.jsx` | The page: settings, chord cards, status |
