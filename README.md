@@ -12,7 +12,7 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 - **Chord types:** triads, seventh chords, or a mix where each chord is randomly one or the other.
 - **Options:**
   - Show chord names: turn off to see only Roman numerals.
-  - Hints: shows the target notes on the on-screen keyboard and colours held keys green or red.
+  - Hints: held keys that don't belong to the current chord turn red on the on-screen keyboard.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
 - **On-screen keyboard:** shows the keys you are holding. It is display only: a MIDI keyboard is required.
 
