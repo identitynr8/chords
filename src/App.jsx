@@ -125,6 +125,8 @@ export default function App() {
         </div>
 
         <ol className="sequence">
+          {/* Keep the current chord in the middle before any chord has been played. */}
+          {idx === 0 && <li className="chord-card placeholder" aria-hidden="true" />}
           {visible.map((chord) => {
             const state =
               chord === current ? (matched ? 'current matched' : 'current') : chord.id < current.id ? 'done' : 'pending'

@@ -186,6 +186,10 @@ input:focus-visible {
     transform 0.15s;
 }
 
+.chord-card.placeholder {
+  visibility: hidden;
+}
+
 .chord-card .numeral {
   font-size: 1.6rem;
   font-weight: 700;

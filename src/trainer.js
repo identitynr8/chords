@@ -13,9 +13,9 @@ export const DEFAULT_SETTINGS = {
 // Notes of a chord never land at exactly the same moment, so a chord is only judged once
 // the held keys have been steady for this long (the app dispatches 'check' after it).
 export const SETTLE_MS = 80
-// Chords kept visible before / after the current one.
-export const HISTORY = 2
-export const LOOKAHEAD = 3
+// Chords shown before / after the current one: the chord just played and the next one.
+export const HISTORY = 1
+export const LOOKAHEAD = 1
 
 /**
  * `stream` is { chords, lastChunk } from generateStream(); it must hold at least LOOKAHEAD + 1 chords.
