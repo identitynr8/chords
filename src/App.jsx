@@ -130,16 +130,10 @@ export default function App() {
         </ol>
 
         <div className="status" aria-live="polite">
-          {matched ? (
-            <p className="status-main success">
-              ✓ <strong>{current.name}</strong> — release the keys to continue
-            </p>
-          ) : (
-            <p className="status-main">
-              Play <strong>{current.numeral}</strong>
-              {settings.showNames && <> ({current.name})</>}
-            </p>
-          )}
+          <p className="status-main">
+            Play <strong>{current.numeral}</strong>
+            {settings.showNames && <> ({current.name})</>}
+          </p>
           <p className="status-sub">
             {held.size === 0
               ? 'Hold all notes of the chord at once. Any voicing works.'
