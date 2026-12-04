@@ -69,9 +69,10 @@ input:focus-visible {
 }
 
 .controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 32px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 16px 40px;
   padding: 16px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -81,6 +82,7 @@ input:focus-visible {
 .field {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -89,6 +91,89 @@ input:focus-visible {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+.other-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Circle of fifths key picker */
+.circle-of-fifths {
+  display: block;
+  user-select: none;
+}
+
+.cof-segment {
+  cursor: pointer;
+  outline: none;
+}
+
+.cof-segment path {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+  transition: fill 0.15s;
+}
+
+.cof-segment.minor path {
+  fill: var(--bg);
+}
+
+.cof-segment text {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.cof-segment.minor text {
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--muted);
+}
+
+.cof-segment:hover path,
+.cof-segment:focus-visible path {
+  fill: var(--accent-soft);
+}
+
+.cof-segment:focus-visible path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.cof-segment.selected path {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.cof-segment.selected text {
+  fill: var(--on-accent);
+}
+
+.cof-center {
+  fill: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.cof-center-mode {
+  fill: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 640px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .key-field {
+    align-items: center;
+  }
 }
 
 .row {
@@ -138,6 +223,7 @@ input:focus-visible {
 }
 
 .stage {
+  overflow-x: clip; /* the hidden cards beside the track must not widen the page on phones */
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import './App.css'
+import { CircleOfFifths } from './CircleOfFifths'
 import { KeySignature } from './KeySignature'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
-import { MODES, generateStream, hintVoicing, identifyChord, keySignature, makeKey, noteLabel, tonicPc } from './theory'
+import { generateStream, hintVoicing, identifyChord, keySignature, makeKey, noteLabel } from './theory'
 import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
 const freshStream = (settings) =>
@@ -18,11 +19,6 @@ export default function App() {
 
   function updateSettings(patch) {
     const next = { ...settings, ...patch }
-    if (patch.mode && patch.mode !== settings.mode) {
-      // Keep the same tonic pitch, respelled for the new mode (e.g. D♭ major -> C♯ minor).
-      const pc = tonicPc(settings.tonic)
-      next.tonic = MODES[patch.mode].tonics.find((t) => tonicPc(t) === pc)
-    }
     const regenerate = ['tonic', 'mode', 'source', 'chordType'].some((k) => k in patch)
     dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next) : null })
   }
@@ -60,60 +56,48 @@ export default function App() {
       </header>
 
       <section className="controls">
-        <div className="field">
-          <span className="field-label">Key</span>
-          <div className="row">
-            <select
-              value={settings.tonic}
-              onChange={(e) => updateSettings({ tonic: e.target.value })}
-              aria-label="Tonic"
-            >
-              {MODES[settings.mode].tonics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            <Segmented
-              value={settings.mode}
-              onChange={(mode) => updateSettings({ mode })}
-              options={Object.entries(MODES).map(([value, m]) => ({ value, label: m.label }))}
-            />
-          </div>
-        </div>
-
-        <div className="field">
-          <span className="field-label">Sequence</span>
-          <div className="row">
-            <Segmented
-              value={settings.source}
-              onChange={(source) => updateSettings({ source })}
-              options={[
-                { value: 'progressions', label: 'Common progressions' },
-                { value: 'random', label: 'Random' },
-              ]}
-            />
-          </div>
-        </div>
-
-        <div className="field">
-          <span className="field-label">Chords</span>
-          <Segmented
-            value={settings.chordType}
-            onChange={(chordType) => updateSettings({ chordType })}
-            options={[
-              { value: 'triads', label: 'Triads' },
-              { value: 'sevenths', label: 'Sevenths' },
-              { value: 'mixed', label: 'Mixed' },
-            ]}
+        <div className="field key-field">
+          <CircleOfFifths
+            tonic={settings.tonic}
+            mode={settings.mode}
+            onChange={(tonic, mode) => updateSettings({ tonic, mode })}
           />
         </div>
 
-        <div className="field">
-          <span className="field-label">Options</span>
-          <div className="row toggles">
-            <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
-            <Toggle label="Hints" checked={settings.showHints} onChange={(v) => updateSettings({ showHints: v })} />
+        <div className="other-fields">
+          <div className="field">
+            <span className="field-label">Sequence</span>
+            <div className="row">
+              <Segmented
+                value={settings.source}
+                onChange={(source) => updateSettings({ source })}
+                options={[
+                  { value: 'progressions', label: 'Common progressions' },
+                  { value: 'random', label: 'Random' },
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <span className="field-label">Chords</span>
+            <Segmented
+              value={settings.chordType}
+              onChange={(chordType) => updateSettings({ chordType })}
+              options={[
+                { value: 'triads', label: 'Triads' },
+                { value: 'sevenths', label: 'Sevenths' },
+                { value: 'mixed', label: 'Mixed' },
+              ]}
+            />
+          </div>
+
+          <div className="field">
+            <span className="field-label">Options</span>
+            <div className="row toggles">
+              <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
+              <Toggle label="Hints" checked={settings.showHints} onChange={(v) => updateSettings({ showHints: v })} />
+            </div>
           </div>
         </div>
       </section>
@@ -122,7 +106,7 @@ export default function App() {
         <div className="stage-top">
           <div className="key-heading">
             <h2>
-              {settings.tonic} {MODES[settings.mode].label.toLowerCase()}
+              {settings.tonic} {settings.mode}
             </h2>
             <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
             <KeySignature signature={keySignature(key)} />

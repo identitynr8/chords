@@ -11,16 +11,21 @@ const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
 const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B']
 
-export const MODES = {
-  major: {
-    label: 'Major',
-    tonics: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'],
-  },
-  minor: {
-    label: 'Minor',
-    tonics: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'],
-  },
-}
+// Major keys clockwise from C, each with its relative minor (same key signature).
+export const CIRCLE_OF_FIFTHS = [
+  { major: 'C', minor: 'A' },
+  { major: 'G', minor: 'E' },
+  { major: 'D', minor: 'B' },
+  { major: 'A', minor: 'F♯' },
+  { major: 'E', minor: 'C♯' },
+  { major: 'B', minor: 'G♯' },
+  { major: 'F♯', minor: 'E♭' },
+  { major: 'D♭', minor: 'B♭' },
+  { major: 'A♭', minor: 'F' },
+  { major: 'E♭', minor: 'C' },
+  { major: 'B♭', minor: 'G' },
+  { major: 'F', minor: 'D' },
+]
 
 // Chord qualities keyed by the intervals (in semitones) above the root.
 const QUALITIES = {
@@ -89,11 +94,6 @@ export function makeKey(tonic, mode) {
     mode === 'minor' ? build(SCALE_INTERVALS.minor.map((iv, i) => (i === 6 ? iv + 1 : iv))) : scale
   const flats = scale.some((n) => n.name.includes('♭'))
   return { tonic, mode, tonicPc, scale, harmonic, flats }
-}
-
-export function tonicPc(tonic) {
-  const letter = LETTERS.indexOf(tonic[0])
-  return (LETTER_PC[letter] + ACCIDENTAL_VALUE[tonic.slice(1)] + 12) % 12
 }
 
 const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
