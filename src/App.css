@@ -210,6 +210,15 @@ button.link {
   transform: translateY(-3px);
 }
 
+.chord-card.current.matched {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+.chord-card.current.matched .chord-name {
+  color: var(--good);
+}
+
 .chord-card.done {
   border-color: var(--good);
   background: var(--good-soft);
@@ -236,16 +245,14 @@ button.link {
   font-size: 1.3rem;
 }
 
+.status-main.success {
+  color: var(--good);
+}
+
 .status-sub {
   margin: 0;
   color: var(--muted);
   font-size: 0.95rem;
-}
-
-.stats {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
 }
 
 .keyboard {

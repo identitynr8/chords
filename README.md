@@ -8,13 +8,11 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 
 - **Any key:** all 12 tonics, major or minor, with note names spelled for the key (E♭ major uses A♭ and B♭; G♯ minor's raised 7th is F𝄪).
 - **Endless chord stream:** common progressions played back to back (I–V–vi–IV, ii–V–I, i–iv–V–i, …), or random chords from the key. The page shows the last two chords played, the current one and the next three. In minor keys, the progressions that use V take it from harmonic minor.
-- **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. The page also names whatever you are playing, e.g. `Am/C`.
+- **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. Once the chord is right, its card turns green; release all keys to move on to the next chord. The page also names whatever you are playing, e.g. `Am/C`.
 - **Options:**
   - Seventh chords.
   - Show chord names: turn off to see only Roman numerals.
-  - Root in bass: only root position counts.
   - Hints: shows the target notes on the on-screen keyboard and colours held keys green or red.
-- **Progress:** a count of chords played.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
 - **No device?** Click the on-screen keys to toggle notes on and off.
 

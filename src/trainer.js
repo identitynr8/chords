@@ -8,7 +8,6 @@ export const DEFAULT_SETTINGS = {
   sevenths: false,
   showNames: true,
   showHints: false,
-  rootInBass: false,
 }
 
 // Notes of a chord never land at exactly the same moment, so a chord is only judged once
@@ -25,7 +24,7 @@ export const LOOKAHEAD = 3
 function withQueue(state, stream) {
   let nextId = state.nextId
   const chords = stream.chords.map((chord) => ({ ...chord, id: nextId++ }))
-  return { ...state, queue: chords, idx: 0, nextId, lastChunk: stream.lastChunk }
+  return { ...state, queue: chords, idx: 0, matched: false, nextId, lastChunk: stream.lastChunk }
 }
 
 export function initialState(stream) {
@@ -36,53 +35,40 @@ export function initialState(stream) {
       virtualHeld: new Set(),
       held: new Set(),
       nextId: 0,
-      // Pitch classes of the chord just matched: it must be released before the next match counts.
-      release: null,
-      played: 0,
     },
     stream,
   )
 }
 
-// Called on every key change: tracks held notes and lifts the release lock.
+// Called on every key change. Once the current chord has been played correctly (`matched`),
+// the page moves on to the next chord only when every key has been released.
 function withHeld(state, midiHeld, virtualHeld) {
   const held = new Set([...midiHeld, ...virtualHeld])
-  let { release } = state
-  // After a match the lock holds until all keys are up or a note outside that chord is
-  // pressed, so lifting and re-pressing one finger doesn't count a repeated chord.
-  if (release && (held.size === 0 || [...held].some((n) => !release.includes(n % 12)))) {
-    release = null
+  const next = { ...state, midiHeld, virtualHeld, held }
+  if (!state.matched || held.size > 0) return next
+
+  let { queue, idx } = state
+  idx += 1
+  if (idx > HISTORY) {
+    queue = queue.slice(idx - HISTORY)
+    idx = HISTORY
   }
-  return { ...state, midiHeld, virtualHeld, held, release }
+  return { ...next, queue, idx, matched: false }
 }
 
-// Called once the held keys have settled: moves on if they form the expected chord.
-// `more` continues the stream after state.lastChunk and is used when the queue runs low.
+// Called once the held keys have settled: marks the current chord as played if they form it.
+// `more` continues the stream after state.lastChunk; it is appended when upcoming chords run low.
 function check(state, more) {
-  const { held, queue, settings, release } = state
-  const target = queue[state.idx]
-  if (release || held.size === 0 || !chordMatches(held, target, settings.rootInBass)) return state
+  const { held, queue, idx, matched } = state
+  if (matched || held.size === 0 || !chordMatches(held, queue[idx])) return state
 
-  let idx = state.idx + 1
   let { nextId, lastChunk } = state
   let next = queue
-  if (next.length - idx <= LOOKAHEAD && more) {
+  if (next.length - (idx + 1) <= LOOKAHEAD && more) {
     next = [...next, ...more.chords.map((chord) => ({ ...chord, id: nextId++ }))]
     lastChunk = more.lastChunk
   }
-  if (idx > HISTORY) {
-    next = next.slice(idx - HISTORY)
-    idx = HISTORY
-  }
-  return {
-    ...state,
-    queue: next,
-    idx,
-    nextId,
-    lastChunk,
-    release: target.pcs,
-    played: state.played + 1,
-  }
+  return { ...state, queue: next, nextId, lastChunk, matched: true }
 }
 
 const add = (set, n) => new Set(set).add(n)

@@ -11,7 +11,7 @@ const freshStream = (settings) =>
 export default function App() {
   const [inputId, setInputId] = useState('all')
   const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS)))
-  const { settings, queue, idx, lastChunk, played, held, virtualHeld } = state
+  const { settings, queue, idx, matched, lastChunk, held, virtualHeld } = state
   const midi = useMidi(inputId, dispatch)
   const key = useMemo(() => makeKey(settings.tonic, settings.mode), [settings.tonic, settings.mode])
 
@@ -101,7 +101,6 @@ export default function App() {
           <div className="row toggles">
             <Toggle label="Seventh chords" checked={settings.sevenths} onChange={(v) => updateSettings({ sevenths: v })} />
             <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
-            <Toggle label="Root in bass" checked={settings.rootInBass} onChange={(v) => updateSettings({ rootInBass: v })} />
             <Toggle label="Hints" checked={settings.showHints} onChange={(v) => updateSettings({ showHints: v })} />
           </div>
         </div>
@@ -117,12 +116,13 @@ export default function App() {
 
         <ol className="sequence">
           {visible.map((chord) => {
-            const state = chord === current ? 'current' : chord.id < current.id ? 'done' : 'pending'
+            const state =
+              chord === current ? (matched ? 'current matched' : 'current') : chord.id < current.id ? 'done' : 'pending'
             return (
               <li key={chord.id} className={`chord-card ${state}`}>
                 <span className="numeral">{chord.numeral}</span>
                 <span className="chord-name">
-                  {settings.showNames || state === 'done' ? chord.name : '?'}
+                  {settings.showNames || state === 'done' || state === 'current matched' ? chord.name : '?'}
                 </span>
               </li>
             )
@@ -130,26 +130,30 @@ export default function App() {
         </ol>
 
         <div className="status" aria-live="polite">
-          <p className="status-main">
-            Play <strong>{current.numeral}</strong>
-            {settings.showNames && <> ({current.name})</>}
-          </p>
+          {matched ? (
+            <p className="status-main success">
+              ✓ <strong>{current.name}</strong> — release the keys to continue
+            </p>
+          ) : (
+            <p className="status-main">
+              Play <strong>{current.numeral}</strong>
+              {settings.showNames && <> ({current.name})</>}
+            </p>
+          )}
           <p className="status-sub">
             {held.size === 0
               ? 'Hold all notes of the chord at once. Any voicing works.'
               : `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
           </p>
         </div>
-
-        <p className="stats">Chords played: {played}</p>
       </main>
 
       <Keyboard
+        hint={hint}
+        feedbackPcs={settings.showHints ? new Set(current.pcs) : null}
         low={low}
         high={high}
         held={held}
-        hint={hint}
-        feedbackPcs={settings.showHints ? new Set(current.pcs) : null}
         onToggle={toggleVirtual}
       />
       <p className="footnote">

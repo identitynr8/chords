@@ -170,13 +170,12 @@ export function generateStream(key, options, previous, minCount) {
 }
 
 /** True when the held MIDI notes are exactly the chord's pitch classes (any voicing / doubling). */
-export function chordMatches(held, chord, rootInBass) {
+export function chordMatches(held, chord) {
   if (held.size === 0) return false
   const pcs = new Set([...held].map((n) => n % 12))
   const target = new Set(chord.pcs)
   if (pcs.size !== target.size) return false
   for (const p of pcs) if (!target.has(p)) return false
-  if (rootInBass && Math.min(...held) % 12 !== chord.root.pc) return false
   return true
 }
 
