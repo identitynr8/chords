@@ -8,7 +8,6 @@ import {
   progressionList,
   withBass,
   chordForStep,
-  chordKey,
   chordMatches,
   generateStream,
   identifyChord,
@@ -280,25 +279,6 @@ describe('generateStream', () => {
     const { chords } = generateStream({ ...options, rotate: 'random', rotateEvery: 1 }, startGenerator('A', 'minor'), 60, null)
     expect(chords.every((c) => c.mode === 'minor')).toBe(true)
     expect(new Set(chords.map((c) => c.tonic)).size).toBeGreaterThan(3)
-  })
-
-  it('favours slow keys with focus on weak spots', () => {
-    const stats = { chords: {}, keys: { 'D major': { n: 5, avg: 9000 } } }
-    for (const k of CIRCLE_OF_FIFTHS) if (k.major !== 'D') stats.keys[`${k.major} major`] = { n: 5, avg: 1000 }
-    const opts = { ...options, rotate: 'random', rotateEvery: 1, focusWeak: true }
-    const { chords } = generateStream(opts, startGenerator('C', 'major'), 400, stats)
-    // Leaving D can't go to D, so at most every other change goes there; evenly it would be 1 in 11.
-    const visits = chords.filter((c) => c.newKey)
-    const toD = visits.filter((c) => c.tonic === 'D').length
-    expect(toD / visits.length).toBeGreaterThan(0.3)
-  })
-
-  it('favours slow chords with focus on weak spots', () => {
-    const stats = { chords: { [chordKey('Em', 'C', 'major')]: { n: 5, avg: 9000 } }, keys: {} }
-    for (const name of ['C', 'Dm', 'F', 'G', 'Am', 'B°']) stats.chords[chordKey(name, 'C', 'major')] = { n: 5, avg: 1000 }
-    const opts = { ...options, source: 'random', focusWeak: true }
-    const { chords } = generateStream(opts, startGenerator('C', 'major'), 400, stats)
-    expect(chords.filter((c) => c.name === 'Em').length / chords.length).toBeGreaterThan(0.35)
   })
 })
 

@@ -11,7 +11,6 @@ export const DEFAULT_SETTINGS = {
   style: 'block', // 'block' (all notes held together) | 'broken' (notes one after another)
   rotate: 'off', // 'off' | 'fifths' | 'random': change key every `rotateEvery` progressions
   rotateEvery: 2,
-  focusWeak: false,
   showNames: true,
   highlightScale: false,
   helpWhenStuck: true,
@@ -72,14 +71,15 @@ function withHeld(state, held) {
 const pcsOf = (notes) => new Set([...notes].map((n) => n % 12))
 
 // Broken chords: a new note joins the notes played so far if it belongs to the chord (and, when a
-// bass note is asked for, the first note is that bass note). A wrong note starts the chord again.
+// bass note is asked for, the first note is that bass note). A wrong note is only marked (red while
+// held): the correct notes played so far still count.
 function brokenNoteOn(state, note) {
   const chord = state.queue[state.idx]
   if (state.matched) return state
   const pc = note % 12
   const first = state.played.size === 0
   const ok = chord.pcs.includes(pc) && !(first && chord.bass && pc !== chord.bass.pc)
-  if (!ok) return { ...state, played: EMPTY, wrong: add(state.wrong, note) }
+  if (!ok) return { ...state, wrong: add(state.wrong, note) }
   return { ...state, played: add(state.played, note) }
 }
 

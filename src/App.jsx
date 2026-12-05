@@ -25,15 +25,15 @@ import { HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 // With "show chord tones when stuck", how long before the chord's formula appears.
 const STUCK_MS = 5000
 
-const freshStream = (settings, stats) =>
-  generateStream(settings, startGenerator(settings.tonic, settings.mode), LOOKAHEAD + 1, stats)
+const freshStream = (settings) =>
+  generateStream(settings, startGenerator(settings.tonic, settings.mode), LOOKAHEAD + 1)
 
 export default function App() {
   const [saved] = useState(loadSettings)
   const [inputId, setInputId] = useState(saved.inputId)
   const stats = useSyncExternalStore(subscribe, getStats)
   const [state, dispatch] = useReducer(reducer, null, () =>
-    initialState(saved.settings, freshStream(saved.settings, getStats())),
+    initialState(saved.settings, freshStream(saved.settings)),
   )
   const { settings, queue, idx, matched, gen, held, played, wrong } = state
   const broken = settings.style === 'broken'
@@ -54,7 +54,7 @@ export default function App() {
     const regenerate = newKey || ['source', 'drill', 'chordType', 'voicing'].some((k) => k in patch)
     // A new chord stream starts in the chosen key, or else in the key being played now.
     if (regenerate && !newKey) Object.assign(next, { tonic: current.tonic, mode: current.mode })
-    dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next, stats) : null })
+    dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next) : null })
   }
 
   // Judge the chord once the held keys stop changing (broken chords: once a note has been added,
@@ -63,7 +63,7 @@ export default function App() {
   useEffect(() => {
     if (held.size === 0 && !(broken && played.size > 0)) return
     const id = setTimeout(
-      () => dispatch({ type: 'check', more: generateStream(settings, gen, LOOKAHEAD, getStats()) }),
+      () => dispatch({ type: 'check', more: generateStream(settings, gen, LOOKAHEAD) }),
       SETTLE_MS,
     )
     return () => clearTimeout(id)
@@ -235,11 +235,6 @@ export default function App() {
                 label="Highlight scale"
                 checked={settings.highlightScale}
                 onChange={(v) => updateSettings({ highlightScale: v })}
-              />
-              <Toggle
-                label="Focus on weak spots"
-                checked={settings.focusWeak}
-                onChange={(v) => updateSettings({ focusWeak: v })}
               />
               <Toggle
                 label="Show chord tones when stuck"

@@ -25,7 +25,11 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
   - Secondary dominants are always seventh chords, and borrowed chords in minor keys are always triads.
 - **Playing:**
   - Block chords: hold all the chord's notes at once.
-  - Broken chords: play the notes one after another, in any order and octave; you don't have to hold them. When a bass note is asked for (see Bass), it must be the first note. A note that isn't in the chord, or a chord tone played before the bass note, turns red and starts the chord again. Notes played so far stay lit on the on-screen keyboard and are listed under the cards. Broken chords are not timed (see Your times).
+  - Broken chords: play the notes one after another, in any order and octave; you don't have to hold them.
+    - When a bass note is asked for (see Bass), it must be the first note.
+    - Correct notes turn green and stay lit after you release them; they are also listed under the cards.
+    - A wrong note (not in the chord, or a chord tone played before the bass note) turns red while you hold it and doesn't count. It doesn't undo anything: the correct notes you played before it still count and stay green.
+    - Broken chords are not timed (see Your times).
 - **Bass:**
   - Any: any voicing counts.
   - Inversions: each chord asks for a bass note (C/E, G7/F), which must be the lowest note you play. With chord names hidden, the card says which inversion instead.
@@ -35,7 +39,6 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 - **Options:**
   - Show chord names: turn off to see only Roman numerals.
   - Highlight scale: tints the keys of the selected scale light blue on the on-screen keyboard (natural minor in minor keys).
-  - Focus on weak spots: picks slow chords, progressions and (with random key changes) keys more often. Chords and keys you have not played yet count as slow.
   - Show chord tones when stuck: after 5 seconds on a chord, shows its tones as intervals above the root (1 – ♭3 – 5 – ♭7), and which one is in the bass. On by default.
 - **Your times:** a panel under the keyboard with one tab per key you have practised.
   - Each tab shows the key's average time, and opens a chart of your average time per day in that key (the last 30 days you practised it; hover a column for its numbers) and a list of that key's chords, slowest first.

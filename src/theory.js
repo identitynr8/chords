@@ -297,19 +297,6 @@ function pick(list) {
   return list[Math.floor(Math.random() * list.length)]
 }
 
-// Weighted random choice; weights are positive numbers.
-function pickWeighted(list, weightOf) {
-  const weights = list.map(weightOf)
-  let r = Math.random() * weights.reduce((a, b) => a + b, 0)
-  for (let i = 0; i < list.length; i++) if ((r -= weights[i]) <= 0) return list[i]
-  return list[list.length - 1]
-}
-
-// With "focus on weak spots", things are picked in proportion to the square of their average time,
-// so a chord that takes twice as long comes up four times as often. Unpractised ones count as slow.
-const UNPRACTISED_MS = 3000
-const slowness = (entry) => (entry?.avg ?? UNPRACTISED_MS) ** 2
-
 // The chord's name without a bass note (C for C/E): repeats are judged on the chord itself.
 const plain = (chord) => chord.plainName ?? chord.name
 const signature = (chunk) => chunk.map(plain).join(' ')
@@ -320,16 +307,11 @@ const RANDOM_CHUNK = 4
 const VARIANTS = { triads: 'triad', sevenths: 'seventh', extended: 'extended' }
 const variantFor = (chordType) => VARIANTS[chordType] ?? pick(Object.values(VARIANTS))
 
-function generateOnce(key, { source, chordType, focusWeak, drill }, previous, stats) {
-  const chordWeight = (chord) => slowness(stats?.chords[chordKey(chord.name, key.tonic, key.mode)])
+function generateOnce(key, { source, chordType, drill }, previous) {
   if (source === 'progressions' || source === 'drill') {
     const progs = source === 'drill' ? [drilled(key.mode, drill)] : PROGRESSIONS[key.mode]
-    const options = progs.map((prog) => ({
-      prog,
-      chords: prog.steps.map((step) => chordForStep(key, step, variantFor(chordType))),
-    }))
-    const mean = (chords) => chords.reduce((sum, c) => sum + chordWeight(c), 0) / chords.length
-    const { prog, chords } = focusWeak && stats ? pickWeighted(options, (o) => mean(o.chords)) : pick(options)
+    const prog = pick(progs)
+    const chords = prog.steps.map((step) => chordForStep(key, step, variantFor(chordType)))
     const numerals = chords.map((c) => c.numeral)
     return chords.map((chord, step) => ({ ...chord, progression: { name: prog.name ?? null, numerals, step } }))
   }
@@ -339,7 +321,7 @@ function generateOnce(key, { source, chordType, focusWeak, drill }, previous, st
   while (chords.length < RANDOM_CHUNK) {
     const all = [0, 1, 2, 3, 4, 5, 6].map((d) => buildChord(key, d, { variant: variantFor(chordType) }))
     const allowed = last == null && !previous ? [all[0]] : all.filter((c) => c.name !== last)
-    const chord = focusWeak && stats ? pickWeighted(allowed, chordWeight) : pick(allowed)
+    const chord = pick(allowed)
     chords.push(chord)
     last = chord.name
   }
@@ -351,10 +333,10 @@ function generateOnce(key, { source, chordType, focusWeak, drill }, previous, st
  * Avoids repeating the previous chunk when possible, and never repeats the chord just played:
  * a progression that starts on it continues from its second chord instead.
  */
-function generateChunk(key, options, previous, stats) {
+function generateChunk(key, options, previous) {
   const prevSig = previous ? signature(previous) : null
-  let chunk = generateOnce(key, options, previous, stats)
-  for (let i = 0; i < 8 && signature(chunk) === prevSig; i++) chunk = generateOnce(key, options, previous, stats)
+  let chunk = generateOnce(key, options, previous)
+  for (let i = 0; i < 8 && signature(chunk) === prevSig; i++) chunk = generateOnce(key, options, previous)
   if (previous && chunk[0].name === plain(previous[previous.length - 1])) chunk = chunk.slice(1)
   return chunk
 }
@@ -368,10 +350,10 @@ export const keyName = (tonic, mode) => `${tonic} ${mode}`
 export const chordKey = (name, tonic, mode) => `${name} in ${keyName(tonic, mode)}`
 
 // The key to move to when rotating: the next one clockwise round the circle of fifths, or a
-// random other key of the same mode (weighted towards slow keys with "focus on weak spots").
+// random other key of the same mode.
 // Drilling at random goes through all 12 keys in a shuffled order before any comes round again.
 // Returns { tonic, remaining } with the keys still to visit in this round of a random drill.
-function nextKey({ tonic, mode, remaining }, { source, rotate, focusWeak }, stats) {
+function nextKey({ tonic, mode, remaining }, { source, rotate }) {
   const keys = keysOf(mode)
   if (rotate === 'fifths') return { tonic: keys[(keys.indexOf(tonic) + 1) % 12], remaining: [] }
   if (source === 'drill') {
@@ -379,8 +361,7 @@ function nextKey({ tonic, mode, remaining }, { source, rotate, focusWeak }, stat
     return { tonic: round[0], remaining: round.slice(1) }
   }
   const others = keys.filter((k) => k !== tonic)
-  const next = focusWeak && stats ? pickWeighted(others, (k) => slowness(stats.keys[keyName(k, mode)])) : pick(others)
-  return { tonic: next, remaining: [] }
+  return { tonic: pick(others), remaining: [] }
 }
 
 /**
@@ -433,25 +414,25 @@ export const startGenerator = (tonic, mode) => ({ tonic, mode, inKey: 0, keysDon
 
 /**
  * At least `minCount` more chords, continuing from generator state `gen`. `options` are the
- * settings (source, chordType, rotate, rotateEvery, focusWeak); `stats` the practice times.
+ * settings (source, drill, chordType, voicing, rotate, rotateEvery).
  * Each chord carries its key (tonic, mode), `newKey` on the first chord after a key change,
  * `keyNumber` (1–12: how many keys into the current round of 12, for drills), and `progression`
  * ({ name, numerals, step }) when it is part of a progression.
  */
-export function generateStream(options, gen, minCount, stats) {
+export function generateStream(options, gen, minCount) {
   const { rotate, rotateEvery } = keyChanges(options)
   const chords = []
   while (chords.length < minCount) {
     let { tonic, mode, inKey, keysDone = 0, remaining = [] } = gen
     let newKey = false
     if (rotate !== 'off' && inKey >= rotateEvery) {
-      ;({ tonic, remaining } = nextKey(gen, { ...options, rotate }, stats))
+      ;({ tonic, remaining } = nextKey(gen, { ...options, rotate }))
       inKey = 0
       keysDone += 1
       newKey = true
     }
     let prevBass = gen.lastChunk?.at(-1).bass?.pc ?? null
-    const chunk = generateChunk(makeKey(tonic, mode), options, gen.lastChunk, stats).map((chord, i) => {
+    const chunk = generateChunk(makeKey(tonic, mode), options, gen.lastChunk).map((chord, i) => {
       const voiced = options.voicing && options.voicing !== 'any' ? withBass(chord, options.voicing, prevBass) : chord
       prevBass = voiced.bass?.pc ?? null
       return { ...voiced, tonic, mode, newKey: newKey && i === 0, keyNumber: (keysDone % 12) + 1 }

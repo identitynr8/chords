@@ -123,13 +123,13 @@ describe('broken chords', () => {
     expect(current(s)).toBe('F')
   })
 
-  it('starts again after a wrong note, and marks it while held', () => {
-    let s = run(start(), ...tap(60, 64), ...press(62))
-    expect(s.played.size).toBe(0)
+  it('marks a wrong note while held, and keeps the correct notes played so far', () => {
+    let s = run(start(), ...press(60), ...press(62))
+    expect([...s.played]).toEqual([60]) // C still counts (and stays green while held)
     expect([...s.wrong]).toEqual([62])
-    s = run(s, ...release(62), ...tap(67), check())
-    expect(current(s)).toBe('C') // only G counted so far
-    s = run(s, ...tap(60, 64), check())
+    s = run(s, ...release(62), ...release(60))
+    expect(s.wrong.size).toBe(0)
+    s = run(s, ...tap(64, 67), check())
     expect(current(s)).toBe('F')
   })
 
