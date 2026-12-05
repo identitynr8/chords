@@ -454,12 +454,21 @@ input:focus-visible {
   border: 1px solid #000;
 }
 
+/* Held keys are tinted rather than solid so the feedback isn't glaring. */
 .key.held.good {
-  background: var(--good);
+  background: color-mix(in srgb, var(--good) 45%, var(--key-white));
 }
 
 .key.held.bad {
-  background: var(--bad);
+  background: color-mix(in srgb, var(--bad) 45%, var(--key-white));
+}
+
+.key.black.held.good {
+  background: color-mix(in srgb, var(--good) 60%, var(--key-black));
+}
+
+.key.black.held.bad {
+  background: color-mix(in srgb, var(--bad) 60%, var(--key-black));
 }
 
 .key-label {
@@ -472,6 +481,6 @@ input:focus-visible {
 }
 
 .key.held .key-label {
-  color: var(--on-accent);
+  color: var(--text);
 }
 
