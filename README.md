@@ -33,7 +33,8 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
   - A chord is timed from when it becomes current until you play it, and the average follows your last 10 or so attempts. Pauses over 15 seconds count as 15 seconds.
   - Chords are timed per key: G in C major is timed separately from G in G major.
   - Times are saved in the browser's local storage, so there is no account and nothing leaves your computer. Reset clears them.
-- **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
+- **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open. If the input you picked is not connected, the page listens to all inputs.
+- **Remembers your settings:** all settings, the key you are playing (also after automatic key changes) and the MIDI input are saved in local storage, so a refresh carries on where you left off.
 - **On-screen keyboard:** five octaves (C2–C7), widened if you play outside them. It shows the keys you are holding: green if the note belongs to the current chord, red if it does not. It is display only: a MIDI keyboard is required.
 
 ## Browser support
@@ -64,6 +65,7 @@ One-time setup: in the repository go to **Settings → Pages** and set **Source*
 | --- | --- |
 | `src/theory.js` | Key spelling, chords (diatonic, borrowed, secondary dominants), progressions, the chord stream with key changes, chord matching and naming |
 | `src/trainer.js` | Reducer for trainer state: held notes, the queue of chords and progress |
+| `src/settings.js` | Saves and restores settings, the current key and the MIDI input |
 | `src/stats.js` | Practice times per chord (in each key) and per key, saved in local storage |
 | `src/Stats.jsx` | "Your times" panel, with a tab per key |
 | `src/useMidi.js` | Web MIDI hook: access, input list, note on and off events |

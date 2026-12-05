@@ -5,7 +5,7 @@ const supported = typeof navigator !== 'undefined' && 'requestMIDIAccess' in nav
 /**
  * Connects to Web MIDI and reports note events through `onEvent`, which receives
  * { type: 'noteOn' | 'noteOff', note } or { type: 'allOff' }. It should be stable (e.g. a dispatch).
- * inputId: 'all' or the id of a single input.
+ * inputId: 'all' or the id of a single input; if that input is not connected, all inputs are used.
  */
 export function useMidi(inputId, onEvent) {
   const [status, setStatus] = useState(supported ? 'pending' : 'unsupported')
@@ -37,7 +37,9 @@ export function useMidi(inputId, onEvent) {
 
   useEffect(() => {
     if (!access) return
-    const ports = [...access.inputs.values()].filter((i) => inputId === 'all' || i.id === inputId)
+    const all = [...access.inputs.values()]
+    const chosen = all.filter((i) => i.id === inputId && i.state === 'connected')
+    const ports = chosen.length > 0 ? chosen : all
     const onMessage = (e) => {
       const [status, note, velocity] = e.data
       const type = status & 0xf0

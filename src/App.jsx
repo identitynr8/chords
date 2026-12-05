@@ -4,6 +4,7 @@ import { CircleOfFifths } from './CircleOfFifths'
 import { KeySignature } from './KeySignature'
 import { Keyboard } from './Keyboard'
 import { Stats } from './Stats'
+import { loadSettings, saveSettings } from './settings'
 import { getStats, recordTime, subscribe } from './stats'
 import { useMidi } from './useMidi'
 import {
@@ -16,21 +17,29 @@ import {
   noteLabel,
   startGenerator,
 } from './theory'
-import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
+import { HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
 const freshStream = (settings, stats) =>
   generateStream(settings, startGenerator(settings.tonic, settings.mode), LOOKAHEAD + 1, stats)
 
 export default function App() {
-  const [inputId, setInputId] = useState('all')
+  const [saved] = useState(loadSettings)
+  const [inputId, setInputId] = useState(saved.inputId)
   const stats = useSyncExternalStore(subscribe, getStats)
-  const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS, getStats())))
+  const [state, dispatch] = useReducer(reducer, null, () =>
+    initialState(saved.settings, freshStream(saved.settings, getStats())),
+  )
   const { settings, queue, idx, matched, gen, held } = state
   const midi = useMidi(inputId, dispatch)
 
   // With key rotation the key changes as you play: everything key-related follows the current chord.
   const current = queue[idx]
   const key = useMemo(() => makeKey(current.tonic, current.mode), [current.tonic, current.mode])
+
+  // Remember the settings, with the key being played now, so a refresh carries on in that key.
+  useEffect(() => {
+    saveSettings({ ...settings, tonic: current.tonic, mode: current.mode }, inputId)
+  }, [settings, current.tonic, current.mode, inputId])
 
   function updateSettings(patch) {
     const next = { ...settings, ...patch }
@@ -269,7 +278,11 @@ function MidiStatus({ midi, inputId, setInputId }) {
     <div className="midi">
       <span className={`pill ${tone}`}>{text}</span>
       {connected.length > 0 && (
-        <select value={inputId} onChange={(e) => setInputId(e.target.value)} aria-label="MIDI input">
+        <select
+          value={connected.some((i) => i.id === inputId) ? inputId : 'all'}
+          onChange={(e) => setInputId(e.target.value)}
+          aria-label="MIDI input"
+        >
           <option value="all">All inputs</option>
           {connected.map((i) => (
             <option key={i.id} value={i.id}>

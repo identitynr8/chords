@@ -31,10 +31,10 @@ function withQueue(state, stream) {
   return { ...state, queue: chords, idx: 0, matched: false, nextId, gen: stream.gen }
 }
 
-export function initialState(stream) {
+export function initialState(settings, stream) {
   return withQueue(
     {
-      settings: DEFAULT_SETTINGS,
+      settings,
       held: new Set(),
       nextId: 0,
     },
