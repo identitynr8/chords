@@ -59,6 +59,8 @@ const QUALITIES = {
  *   "5h"  chord from harmonic minor (raised 7th), e.g. V in a minor key
  *   "5s4" suspended chord (sus2 / sus4), usually resolving to the plain chord
  *   "p7"  borrowed from the parallel key (major <-> minor), e.g. ♭VII or iv in a major key
+ *   "27"  always at least a seventh chord, even when playing triads
+ *   "1d"  dominant 7th chord on that degree (I7, IV7 in the blues)
  *   "V/5" secondary dominant (always a 7th chord) of that degree, e.g. V7/V (D7 in C major)
  * `name` is the progression's common name, if it has one.
  */
@@ -72,7 +74,7 @@ const PROGRESSIONS = {
     { steps: ['1', '4', '6', '5'] },
     { name: 'Turnaround', steps: ['1', '6', '2', '5'] },
     { name: 'Circle progression', steps: ['3', '6', '2', '5', '1'] },
-    { steps: ['4', '5', '3', '6'] },
+    { name: 'Royal road', steps: ['4', '5', '3', '6'] },
     { steps: ['1', '3', '4', '5'] },
     { name: 'Suspended dominant', steps: ['1', '5s4', '5', '1'] },
     { steps: ['1', '4', '5s4', '5'] },
@@ -87,6 +89,12 @@ const PROGRESSIONS = {
     { name: 'Secondary dominant', steps: ['1', 'V/6', '6', '4'] },
     { name: 'Secondary dominant', steps: ['1', 'V/2', '2', '5', '1'] },
     { name: 'Secondary dominant', steps: ['1', 'V/4', '4', '5'] },
+    { name: 'Extended turnaround', steps: ['3', 'V/2', '2', '5', '1'] },
+    // More well-known sequences.
+    { name: 'Deceptive cadence', steps: ['1', '4', '5', '6'] },
+    { name: 'Canon progression', steps: ['1', '5', '6', '3', '4', '1', '4', '5'] },
+    { name: 'Backdoor ii–V', steps: ['p47', 'p77', '1'] },
+    { name: '12-bar blues (changes)', steps: ['1d', '4d', '1d', '5d', '4d', '1d'] },
   ],
   minor: [
     { name: 'Primary chords', steps: ['1', '4', '5h', '1'] },
@@ -106,8 +114,29 @@ const PROGRESSIONS = {
     // Secondary dominants.
     { name: 'Secondary dominant', steps: ['1', 'V/4', '4', '5h'] },
     { name: 'Secondary dominant', steps: ['1', 'V/3', '3', '6'] },
+    // More well-known sequences.
+    { name: 'Minor turnaround', steps: ['1', '6', '2', '5h'] },
+    { name: 'Aeolian vamp', steps: ['1', '6', '7', '1'] },
+    { name: 'Dorian vamp', steps: ['17', '4d'] },
+    { name: 'Minor blues (changes)', steps: ['17', '47', '17', '5h7', '47', '17'] },
   ],
 }
+
+// Progressions are identified by their steps, e.g. "2 5 1".
+const progressionId = (prog) => prog.steps.join(' ')
+
+/** The progressions of a mode, for choosing one to drill: { id, name, numerals }. */
+export function progressionList(mode) {
+  const key = makeKey(mode === 'major' ? 'C' : 'A', mode)
+  return PROGRESSIONS[mode].map((prog) => ({
+    id: progressionId(prog),
+    name: prog.name ?? null,
+    numerals: prog.steps.map((step) => chordForStep(key, step, 'triad').numeral),
+  }))
+}
+
+/** The progression to drill: the one with this id in the key's mode, or else the first. */
+const drilled = (mode, id) => PROGRESSIONS[mode].find((p) => progressionId(p) === id) ?? PROGRESSIONS[mode][0]
 
 function accidental(n) {
   if (n === 2) return '𝄪'
@@ -218,34 +247,49 @@ export function buildChord(key, degree, { variant = 'triad', harmonic = false, p
   throw new Error(`No chord on degree ${degree + 1} of ${key.tonic} ${key.mode}`)
 }
 
+// Dominant 7th chord on a root given by its letter (index into LETTERS) and pitch class.
+function dominantTones(letter, rootPc) {
+  return [[0, 0], [2, 4], [4, 7], [6, 10]].map(([l, semis]) => {
+    const pc = (rootPc + semis) % 12
+    return { pc, name: spell((letter + l) % 7, pc) }
+  })
+}
+
+const letterOf = (note) => LETTERS.indexOf(note.name[0])
+
+/** Dominant 7th chord on a scale degree (0-based), whatever the key has there: I7, IV7, … */
+export function buildDominant(key, degree) {
+  const root = key.scale[degree]
+  const tones = dominantTones(letterOf(root), root.pc)
+  return chordFrom(key, degree, tones, qualityOf(tones))
+}
+
 /**
  * Secondary dominant of the chord on `target` (0-based degree): V7/V, V7/ii, … Always a dominant
  * seventh: as a plain triad V/IV would just be I again.
  */
 export function buildSecondary(key, target) {
   const goal = key.scale[target]
-  const letter = (LETTERS.indexOf(goal.name[0]) + 4) % 7
-  const rootPc = (goal.pc + 7) % 12
-  const shape = [[0, 0], [2, 4], [4, 7], [6, 10]]
-  const tones = shape.map(([l, semis]) => {
-    const pc = (rootPc + semis) % 12
-    return { pc, name: spell((letter + l) % 7, pc) }
-  })
+  const tones = dominantTones((letterOf(goal) + 4) % 7, (goal.pc + 7) % 12)
   const q = qualityOf(tones)
   const numeral = `V${q.numeral}/${buildChord(key, target).numeral}`
   return chordFrom(key, (target + 4) % 7, tones, q, numeral)
 }
 
+const STEP = /^(p?)([1-7])(h?)(?:s([24]))?(7?)(d?)$/
+
 /** The chord for one progression step (see PROGRESSIONS for the notation). */
 export function chordForStep(key, step, variant) {
   if (step.startsWith('V/')) return buildSecondary(key, Number(step.slice(2)) - 1)
-  const parallel = step.startsWith('p')
-  const s = parallel ? step.slice(1) : step
-  return buildChord(key, parseInt(s, 10) - 1, {
-    variant,
-    parallel,
-    harmonic: s.endsWith('h'),
-    sus: s.includes('s') ? Number(s.split('s')[1]) : null,
+  const m = STEP.exec(step)
+  if (!m) throw new Error(`Bad progression step "${step}"`)
+  const [, parallel, degree, harmonic, sus, seventh, dominant] = m
+  if (dominant) return buildDominant(key, Number(degree) - 1)
+  return buildChord(key, Number(degree) - 1, {
+    variant: seventh && variant === 'triad' ? 'seventh' : variant,
+    parallel: Boolean(parallel),
+    harmonic: Boolean(harmonic),
+    sus: sus ? Number(sus) : null,
   })
 }
 
@@ -266,7 +310,9 @@ function pickWeighted(list, weightOf) {
 const UNPRACTISED_MS = 3000
 const slowness = (entry) => (entry?.avg ?? UNPRACTISED_MS) ** 2
 
-const signature = (chunk) => chunk.map((c) => c.name).join(' ')
+// The chord's name without a bass note (C for C/E): repeats are judged on the chord itself.
+const plain = (chord) => chord.plainName ?? chord.name
+const signature = (chunk) => chunk.map(plain).join(' ')
 
 const RANDOM_CHUNK = 4
 
@@ -274,10 +320,11 @@ const RANDOM_CHUNK = 4
 const VARIANTS = { triads: 'triad', sevenths: 'seventh', extended: 'extended' }
 const variantFor = (chordType) => VARIANTS[chordType] ?? pick(Object.values(VARIANTS))
 
-function generateOnce(key, { source, chordType, focusWeak }, previous, stats) {
+function generateOnce(key, { source, chordType, focusWeak, drill }, previous, stats) {
   const chordWeight = (chord) => slowness(stats?.chords[chordKey(chord.name, key.tonic, key.mode)])
-  if (source === 'progressions') {
-    const options = PROGRESSIONS[key.mode].map((prog) => ({
+  if (source === 'progressions' || source === 'drill') {
+    const progs = source === 'drill' ? [drilled(key.mode, drill)] : PROGRESSIONS[key.mode]
+    const options = progs.map((prog) => ({
       prog,
       chords: prog.steps.map((step) => chordForStep(key, step, variantFor(chordType))),
     }))
@@ -288,7 +335,7 @@ function generateOnce(key, { source, chordType, focusWeak }, previous, stats) {
   }
   // Random: start on the tonic only at the very beginning, never repeat a chord back to back.
   const chords = []
-  let last = previous ? previous[previous.length - 1].name : null
+  let last = previous ? plain(previous[previous.length - 1]) : null
   while (chords.length < RANDOM_CHUNK) {
     const all = [0, 1, 2, 3, 4, 5, 6].map((d) => buildChord(key, d, { variant: variantFor(chordType) }))
     const allowed = last == null && !previous ? [all[0]] : all.filter((c) => c.name !== last)
@@ -308,7 +355,7 @@ function generateChunk(key, options, previous, stats) {
   const prevSig = previous ? signature(previous) : null
   let chunk = generateOnce(key, options, previous, stats)
   for (let i = 0; i < 8 && signature(chunk) === prevSig; i++) chunk = generateOnce(key, options, previous, stats)
-  if (previous && chunk[0].name === previous[previous.length - 1].name) chunk = chunk.slice(1)
+  if (previous && chunk[0].name === plain(previous[previous.length - 1])) chunk = chunk.slice(1)
   return chunk
 }
 
@@ -322,48 +369,106 @@ export const chordKey = (name, tonic, mode) => `${name} in ${keyName(tonic, mode
 
 // The key to move to when rotating: the next one clockwise round the circle of fifths, or a
 // random other key of the same mode (weighted towards slow keys with "focus on weak spots").
-function nextKey({ tonic, mode }, { rotate, focusWeak }, stats) {
+// Drilling at random goes through all 12 keys in a shuffled order before any comes round again.
+// Returns { tonic, remaining } with the keys still to visit in this round of a random drill.
+function nextKey({ tonic, mode, remaining }, { source, rotate, focusWeak }, stats) {
   const keys = keysOf(mode)
-  if (rotate === 'fifths') return { tonic: keys[(keys.indexOf(tonic) + 1) % 12], mode }
+  if (rotate === 'fifths') return { tonic: keys[(keys.indexOf(tonic) + 1) % 12], remaining: [] }
+  if (source === 'drill') {
+    const round = remaining?.length ? remaining : shuffle(keys.filter((k) => k !== tonic))
+    return { tonic: round[0], remaining: round.slice(1) }
+  }
   const others = keys.filter((k) => k !== tonic)
   const next = focusWeak && stats ? pickWeighted(others, (k) => slowness(stats.keys[keyName(k, mode)])) : pick(others)
-  return { tonic: next, mode }
+  return { tonic: next, remaining: [] }
 }
 
-/** Generator state for a stream starting in the given key. */
-export const startGenerator = (tonic, mode) => ({ tonic, mode, inKey: 0, lastChunk: null })
+/**
+ * How the key changes: a drill plays its progression once in each key (round the circle of
+ * fifths unless random is chosen); otherwise as set.
+ */
+export function keyChanges({ source, rotate, rotateEvery }) {
+  if (source === 'drill') return { rotate: rotate === 'off' ? 'fifths' : rotate, rotateEvery: 1 }
+  return { rotate, rotateEvery }
+}
+
+const INVERSIONS = ['root position', '1st inversion', '2nd inversion', '3rd inversion']
+
+// Notes that can be the bass: root, third (or sus note), fifth and seventh, not added 6ths/9ths.
+function bassOptions(chord) {
+  const sus = chord.name.includes('sus')
+  return chord.tones
+    .map((tone, i) => ({ tone, dist: (letterOf(tone) - letterOf(chord.root) + 7) % 7, i }))
+    .filter(({ dist, i }) => dist === 0 || dist === 2 || dist === 4 || (dist === 6 && i === 3) || (sus && i === 1))
+}
+
+/**
+ * Puts a chord over a bass note: `bass` (the tone), `inversion` (its description) and a slash name
+ * (C/E). `voicing` is 'inversions' (any chord tone, at random) or 'smooth' (the chord tone nearest
+ * the previous bass note, so the bass line moves as little as possible).
+ */
+export function withBass(chord, voicing, prevBassPc) {
+  const options = bassOptions(chord)
+  let choice
+  if (voicing === 'smooth' && prevBassPc != null) {
+    const move = ({ tone }) => {
+      const d = Math.abs(tone.pc - prevBassPc) % 12
+      return Math.min(d, 12 - d)
+    }
+    const best = Math.min(...options.map(move))
+    choice = pick(options.filter((o) => move(o) === best))
+  } else if (voicing === 'smooth') {
+    choice = options[0]
+  } else {
+    choice = pick(options)
+  }
+  const { tone, dist } = choice
+  const inversion = INVERSIONS[[0, 2, 4, 6].indexOf(dist)] ?? `${tone.name} in the bass`
+  const name = tone.pc === chord.root.pc ? chord.name : `${chord.name}/${tone.name}`
+  return { ...chord, name, plainName: chord.name, bass: tone, inversion }
+}
+
+/** Generator state for a stream starting in the given key. `keysDone` counts key changes. */
+export const startGenerator = (tonic, mode) => ({ tonic, mode, inKey: 0, keysDone: 0, remaining: [], lastChunk: null })
 
 /**
  * At least `minCount` more chords, continuing from generator state `gen`. `options` are the
  * settings (source, chordType, rotate, rotateEvery, focusWeak); `stats` the practice times.
- * Each chord carries its key (tonic, mode), `newKey` on the first chord after a key change, and
- * `progression` ({ name, numerals, step }) when it is part of a progression.
+ * Each chord carries its key (tonic, mode), `newKey` on the first chord after a key change,
+ * `keyNumber` (1–12: how many keys into the current round of 12, for drills), and `progression`
+ * ({ name, numerals, step }) when it is part of a progression.
  */
 export function generateStream(options, gen, minCount, stats) {
+  const { rotate, rotateEvery } = keyChanges(options)
   const chords = []
   while (chords.length < minCount) {
-    let { tonic, mode, inKey } = gen
+    let { tonic, mode, inKey, keysDone = 0, remaining = [] } = gen
     let newKey = false
-    if (options.rotate !== 'off' && inKey >= options.rotateEvery) {
-      ;({ tonic, mode } = nextKey(gen, options, stats))
+    if (rotate !== 'off' && inKey >= rotateEvery) {
+      ;({ tonic, remaining } = nextKey(gen, { ...options, rotate }, stats))
       inKey = 0
+      keysDone += 1
       newKey = true
     }
-    const chunk = generateChunk(makeKey(tonic, mode), options, gen.lastChunk, stats).map((chord, i) => ({
-      ...chord,
-      tonic,
-      mode,
-      newKey: newKey && i === 0,
-    }))
+    let prevBass = gen.lastChunk?.at(-1).bass?.pc ?? null
+    const chunk = generateChunk(makeKey(tonic, mode), options, gen.lastChunk, stats).map((chord, i) => {
+      const voiced = options.voicing && options.voicing !== 'any' ? withBass(chord, options.voicing, prevBass) : chord
+      prevBass = voiced.bass?.pc ?? null
+      return { ...voiced, tonic, mode, newKey: newKey && i === 0, keyNumber: (keysDone % 12) + 1 }
+    })
     chords.push(...chunk)
-    gen = { tonic, mode, inKey: inKey + 1, lastChunk: chunk }
+    gen = { tonic, mode, inKey: inKey + 1, keysDone, remaining, lastChunk: chunk }
   }
   return { chords, gen }
 }
 
-/** True when the held MIDI notes are exactly the chord's pitch classes (any voicing / doubling). */
+/**
+ * True when the held MIDI notes are exactly the chord's pitch classes (any voicing / doubling),
+ * with the chord's bass note lowest if it has one.
+ */
 export function chordMatches(held, chord) {
   if (held.size === 0) return false
+  if (chord.bass && Math.min(...held) % 12 !== chord.bass.pc) return false
   const pcs = new Set([...held].map((n) => n % 12))
   const target = new Set(chord.pcs)
   if (pcs.size !== target.size) return false
@@ -391,6 +496,30 @@ export function identifyChord(held, key) {
   }
   return null
 }
+
+// Semitones above the root of each interval number in a major scale (9 = 2 an octave up).
+const MAJOR_INTERVALS = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 9: 2 }
+
+/**
+ * The chord's tones as intervals above its root, e.g. ['1', '♭3', '5', '♭7'] for Dm7 and
+ * ['1', '3', '5', '9'] for Cadd9. Spelled by letter, so a diminished 7th is 𝄫7.
+ */
+export function chordFormula(chord) {
+  const ninth = /9/.test(chord.plainName ?? chord.name)
+  return chord.tones.map((tone) => {
+    let number = ((letterOf(tone) - letterOf(chord.root) + 7) % 7) + 1
+    if (number === 2 && ninth) number = 9
+    let diff = (tone.pc - chord.root.pc - MAJOR_INTERVALS[number] + 24) % 12
+    if (diff > 6) diff -= 12
+    return accidental(diff) + number
+  })
+}
+
+/**
+ * What to call the held notes: the target chord's own name when they match it (Am7/C rather than
+ * C6, which has the same notes), otherwise identifyChord's best guess.
+ */
+export const nameHeld = (held, key, target) => (chordMatches(held, target) ? target.name : identifyChord(held, key))
 
 export function noteLabel(midi) {
   return `${SHARP_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`

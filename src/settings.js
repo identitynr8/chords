@@ -8,7 +8,8 @@ const STORAGE_KEY = 'chord-trainer-settings'
 // Allowed values of the settings that are choices; the rest are checked by type only.
 const CHOICES = {
   mode: ['major', 'minor'],
-  source: ['progressions', 'random'],
+  source: ['progressions', 'drill', 'random'],
+  voicing: ['any', 'inversions', 'smooth'],
   chordType: ['triads', 'sevenths', 'extended', 'mixed'],
   rotate: ['off', 'fifths', 'random'],
   rotateEvery: [1, 2, 4, 8],

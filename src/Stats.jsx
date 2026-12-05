@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { resetStats } from './stats'
+import { dailyTimes, resetStats } from './stats'
 import { CIRCLE_OF_FIFTHS, keyName } from './theory'
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`
@@ -17,6 +17,84 @@ function chordsIn(stats, key) {
     .filter(([id]) => id.endsWith(suffix))
     .map(([id, { n, avg }]) => ({ name: id.slice(0, -suffix.length), n, avg }))
     .sort((a, b) => b.avg - a.avg)
+}
+
+const SHOWN_DAYS = 30
+const dateLabel = (day) =>
+  new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const shortDate = (day) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+
+/**
+ * Column chart of the average time per day in one key (the last SHOWN_DAYS practice days), so you
+ * can see a key getting faster. Hover a column for its numbers; a table carries the same
+ * data for screen readers.
+ */
+function ProgressChart({ days }) {
+  const [hover, setHover] = useState(null)
+  if (days.length < 2) {
+    return <p className="stats-empty">Practise this key on another day to see your progress here.</p>
+  }
+  const shown = days.slice(-SHOWN_DAYS)
+  const top = Math.max(1, Math.ceil(Math.max(...shown.map((d) => d.avg)) / 1000)) // whole seconds
+  const ticks = [top, top / 2, 0]
+  const last = shown.at(-1)
+  return (
+    <figure className="progress">
+      <figcaption>Average time per day</figcaption>
+      <div className="progress-plot" aria-hidden="true">
+        {ticks.map((t) => (
+          <div key={t} className="progress-grid" style={{ bottom: `${(t / top) * 100}%` }}>
+            <span>{t % 1 ? t.toFixed(1) : t} s</span>
+          </div>
+        ))}
+        <div className="progress-columns">
+          {shown.map((d, i) => (
+            <div
+              key={d.day}
+              className="progress-column"
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+            >
+              <div className="progress-bar" style={{ height: `${(d.avg / 1000 / top) * 100}%` }}>
+                {i === shown.length - 1 && <span className="progress-value">{seconds(last.avg)}</span>}
+              </div>
+              {hover === i && (
+                <div className={`progress-tip${i > shown.length / 2 ? ' left' : ''}`}>
+                  <strong>{dateLabel(d.day)}</strong>
+                  <span>
+                    {seconds(d.avg)} · {d.n} chord{d.n === 1 ? '' : 's'}
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="progress-dates" aria-hidden="true">
+        <span>{shortDate(shown[0].day)}</span>
+        <span>{shortDate(last.day)}</span>
+      </div>
+      <table className="visually-hidden">
+        <caption>Average time per day</caption>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Average</th>
+            <th>Chords</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((d) => (
+            <tr key={d.day}>
+              <td>{dateLabel(d.day)}</td>
+              <td>{seconds(d.avg)}</td>
+              <td>{d.n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  )
 }
 
 /**
@@ -62,6 +140,7 @@ export function Stats({ stats, currentKey }) {
             ))}
           </div>
           <div className="stats-panel" role="tabpanel" aria-labelledby={`stats-tab-${shown}`}>
+            <ProgressChart days={dailyTimes(stats, shown)} />
             <h3>Slowest chords in {shown}</h3>
             <ol>
               {chords.map((r) => (

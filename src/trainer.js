@@ -4,13 +4,16 @@ import { chordMatches } from './theory.js'
 export const DEFAULT_SETTINGS = {
   tonic: 'C',
   mode: 'major',
-  source: 'progressions',
+  source: 'progressions', // 'progressions' | 'drill' (one progression in every key) | 'random'
+  drill: '', // id of the progression to drill (see progressionList); '' = the first one
   chordType: 'triads', // 'triads' | 'sevenths' | 'extended' | 'mixed'
+  voicing: 'any', // 'any' | 'inversions' | 'smooth': whether a given bass note is required
   rotate: 'off', // 'off' | 'fifths' | 'random': change key every `rotateEvery` progressions
   rotateEvery: 2,
   focusWeak: false,
   showNames: true,
   highlightScale: false,
+  helpWhenStuck: true,
 }
 
 // Notes of a chord never land at exactly the same moment, so a chord is only judged once

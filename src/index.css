@@ -17,6 +17,8 @@
   --key-edge: #cbbdaf;
   --key-label: #8a7b6e;
   --scale-tint: #3d7fd1;
+  --chart-bar: #b34a25;
+  --chart-grid: #ece3d8;
 
   font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -45,6 +47,8 @@
     --key-edge: #9c8d80;
     --key-label: #7a6a5e;
     --scale-tint: #5f9cf0;
+    --chart-bar: #d97a4c; /* the accent, a step darker to sit in the chart lightness band */
+    --chart-grid: #3a2f27;
   }
 }
 

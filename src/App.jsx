@@ -8,16 +8,22 @@ import { loadSettings, saveSettings } from './settings'
 import { getStats, recordTime, subscribe } from './stats'
 import { useMidi } from './useMidi'
 import {
+  chordFormula,
   chordKey,
   generateStream,
-  identifyChord,
+  keyChanges,
   keyName,
   keySignature,
   makeKey,
+  nameHeld,
   noteLabel,
+  progressionList,
   startGenerator,
 } from './theory'
 import { HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
+
+// With "show chord tones when stuck", how long before the chord's formula appears.
+const STUCK_MS = 5000
 
 const freshStream = (settings, stats) =>
   generateStream(settings, startGenerator(settings.tonic, settings.mode), LOOKAHEAD + 1, stats)
@@ -44,7 +50,7 @@ export default function App() {
   function updateSettings(patch) {
     const next = { ...settings, ...patch }
     const newKey = 'tonic' in patch
-    const regenerate = newKey || ['source', 'chordType'].some((k) => k in patch)
+    const regenerate = newKey || ['source', 'drill', 'chordType', 'voicing'].some((k) => k in patch)
     // A new chord stream starts in the chosen key, or else in the key being played now.
     if (regenerate && !newKey) Object.assign(next, { tonic: current.tonic, mode: current.mode })
     dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next, stats) : null })
@@ -77,9 +83,22 @@ export default function App() {
     )
   }, [matched, current])
 
+  // After a while on the same chord, show its chord tones (see STUCK_MS).
+  const [stuckOn, setStuckOn] = useState(null)
+  useEffect(() => {
+    if (matched || !settings.helpWhenStuck) return
+    const id = setTimeout(() => setStuckOn(current.id), STUCK_MS)
+    return () => clearTimeout(id)
+  }, [current.id, matched, settings.helpWhenStuck])
+  const stuck = settings.helpWhenStuck && !matched && stuckOn === current.id
+
+  const progressions = useMemo(() => progressionList(current.mode), [current.mode])
+  const drillId = progressions.some((p) => p.id === settings.drill) ? settings.drill : progressions[0].id
+  const rotation = keyChanges(settings)
+
   const start = Math.max(0, idx - HISTORY)
   const shown = queue.slice(start, idx + LOOKAHEAD + 1)
-  const playing = identifyChord(held, key)
+  const playing = nameHeld(held, key, current)
 
   // Keyboard range C2–C7 (five octaves), widened if notes outside it are held.
   const heldList = [...held]
@@ -110,10 +129,26 @@ export default function App() {
                 value={settings.source}
                 onChange={(source) => updateSettings({ source })}
                 options={[
-                  { value: 'progressions', label: 'Common progressions' },
+                  { value: 'progressions', label: 'Progressions' },
+                  { value: 'drill', label: 'One progression' },
                   { value: 'random', label: 'Random' },
                 ]}
               />
+              {settings.source === 'drill' && (
+                <select
+                  className="drill-select"
+                  value={drillId}
+                  onChange={(e) => updateSettings({ drill: e.target.value })}
+                  aria-label="Progression to drill"
+                >
+                  {progressions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name ? `${p.name}: ` : ''}
+                      {p.numerals.join(' – ')}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
@@ -132,18 +167,33 @@ export default function App() {
           </div>
 
           <div className="field">
+            <span className="field-label">Bass</span>
+            <Segmented
+              value={settings.voicing}
+              onChange={(voicing) => updateSettings({ voicing })}
+              options={[
+                { value: 'any', label: 'Any' },
+                { value: 'inversions', label: 'Inversions' },
+                { value: 'smooth', label: 'Smooth bass line' },
+              ]}
+            />
+          </div>
+
+          <div className="field">
             <span className="field-label">Change key</span>
             <div className="row">
+              {/* A drill always changes key after each progression, so "Off" isn't offered. */}
               <Segmented
-                value={settings.rotate}
+                value={rotation.rotate}
                 onChange={(rotate) => updateSettings({ rotate })}
                 options={[
-                  { value: 'off', label: 'Off' },
+                  ...(settings.source === 'drill' ? [] : [{ value: 'off', label: 'Off' }]),
                   { value: 'fifths', label: 'Circle of fifths' },
                   { value: 'random', label: 'Random' },
                 ]}
               />
-              {settings.rotate !== 'off' && (
+              {settings.source === 'drill' && <span className="every">after each progression</span>}
+              {settings.source !== 'drill' && settings.rotate !== 'off' && (
                 <label className="every">
                   every
                   <select
@@ -175,6 +225,11 @@ export default function App() {
                 label="Focus on weak spots"
                 checked={settings.focusWeak}
                 onChange={(v) => updateSettings({ focusWeak: v })}
+              />
+              <Toggle
+                label="Show chord tones when stuck"
+                checked={settings.helpWhenStuck}
+                onChange={(v) => updateSettings({ helpWhenStuck: v })}
               />
             </div>
           </div>
@@ -217,20 +272,30 @@ export default function App() {
                       </span>
                     )}
                     <span className={`numeral${chord.numeral.length > 6 ? ' long' : ''}`}>{chord.numeral}</span>
-                    <span className="chord-name">
-                      {settings.showNames || state === 'done' || state === 'current matched' ? chord.name : '?'}
-                    </span>
+                    {settings.showNames || state === 'done' || state === 'current matched' ? (
+                      <span className="chord-name">{chord.name}</span>
+                    ) : (
+                      <>
+                        <span className="chord-name">?</span>
+                        {chord.inversion && <span className="chord-inversion">{chord.inversion}</span>}
+                      </>
+                    )}
                   </li>
                 )
               })}
             </ol>
           </div>
 
-          <p className="instructions">Hold all notes of the chord at once. Any voicing works.</p>
+          <p className="instructions">
+            {settings.voicing === 'any'
+              ? 'Hold all notes of the chord at once. Any voicing works.'
+              : 'Hold all notes of the chord at once, with the bass note (after the slash) lowest.'}
+          </p>
         </div>
 
         <div className="status" aria-live="polite">
           <p className="progression">
+            {settings.source === 'drill' && <span className="drill-count">Key {current.keyNumber} of 12</span>}
             {current.progression && (
               <>
                 {current.progression.name && <span className="progression-name">{current.progression.name}</span>}
@@ -239,6 +304,16 @@ export default function App() {
                     {numeral}
                   </span>
                 ))}
+              </>
+            )}
+          </p>
+          <p className="chord-tones">
+            {stuck && (
+              <>
+                Chord tones: <strong>{chordFormula(current).join(' – ')}</strong>
+                {current.bass && current.bass.pc !== current.root.pc && (
+                  <> ({chordFormula(current)[current.tones.indexOf(current.bass)]} in the bass)</>
+                )}
               </>
             )}
           </p>
@@ -254,6 +329,7 @@ export default function App() {
         high={high}
         held={held}
         chordPcs={current.pcs}
+        bassPc={current.bass?.pc ?? null}
         scalePcs={settings.highlightScale ? key.scale.map((n) => n.pc) : null}
       />
 

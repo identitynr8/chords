@@ -95,7 +95,7 @@ input:focus-visible {
 
 .other-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   align-content: start;
   gap: 16px 32px;
 }
@@ -110,6 +110,19 @@ input:focus-visible {
 
 .every select {
   padding: 4px 6px;
+}
+
+.drill-select {
+  width: 100%;
+  max-width: 420px;
+}
+
+.other-fields > .field {
+  min-width: 0;
+}
+
+.other-fields .row > .every {
+  flex-wrap: wrap;
 }
 
 /* Circle of fifths key picker */
@@ -189,7 +202,16 @@ input:focus-visible {
   }
 
   .segmented button {
-    padding-inline: 10px;
+    padding-inline: 8px;
+    font-size: 0.92rem;
+  }
+
+  .app {
+    padding-inline: 12px;
+  }
+
+  .controls {
+    padding-inline: 14px;
   }
 }
 
@@ -227,6 +249,7 @@ input:focus-visible {
   border: none;
   border-radius: 0;
   background: var(--surface);
+  white-space: nowrap;
 }
 
 .segmented button + button {
@@ -414,6 +437,12 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+.chord-card .chord-inversion {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .chord-card .chord-name {
   color: var(--muted);
 }
@@ -481,6 +510,23 @@ input:focus-visible {
 .progression .step.now {
   color: var(--accent);
   font-weight: 700;
+}
+
+.drill-count {
+  margin-right: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chord-tones {
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--muted);
+}
+
+.chord-tones strong {
+  color: var(--text);
+  font-family: Georgia, 'Times New Roman', serif;
 }
 
 .status-sub {
@@ -660,4 +706,120 @@ input:focus-visible {
   color: var(--muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Progress chart: average time per day in a key */
+.progress {
+  margin: 0 0 18px;
+}
+
+.progress figcaption {
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.progress-plot {
+  position: relative;
+  height: 120px;
+  margin-left: 36px; /* room for the y-axis labels */
+}
+
+.progress-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--chart-grid);
+}
+
+.progress-grid span {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -0.6em;
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.progress-column {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.progress-bar {
+  position: relative;
+  width: 100%;
+  max-width: 24px;
+  min-height: 2px;
+  background: var(--chart-bar);
+  border-radius: 4px 4px 0 0;
+}
+
+.progress-column:hover .progress-bar {
+  filter: brightness(1.12);
+}
+
+.progress-value {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.progress-tip.left {
+  left: auto;
+  right: 50%;
+}
+
+.progress-dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0 36px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { buildChord, makeKey } from './theory.js'
+import { DEFAULT_SETTINGS, HISTORY, initialState, reducer } from './trainer.js'
+
+const C = makeKey('C', 'major')
+const chord = (degree) => ({ ...buildChord(C, degree), tonic: 'C', mode: 'major', progression: null })
+// A fixed stream: C F G Am C F G Am …
+const stream = (count, start = 0) => ({
+  chords: Array.from({ length: count }, (_, i) => chord([0, 3, 4, 5][(start + i) % 4])),
+  gen: { tonic: 'C', mode: 'major', inKey: 1, lastChunk: null },
+})
+
+const run = (state, ...actions) => actions.reduce(reducer, state)
+const press = (...notes) => notes.map((note) => ({ type: 'noteOn', note }))
+const release = (...notes) => notes.map((note) => ({ type: 'noteOff', note }))
+const check = (more = stream(4, 3)) => ({ type: 'check', more })
+const current = (state) => state.queue[state.idx].name
+
+describe('trainer reducer', () => {
+  const start = () => initialState(DEFAULT_SETTINGS, stream(3))
+
+  it('starts on the first chord', () => {
+    const s = start()
+    expect(current(s)).toBe('C')
+    expect(s.matched).toBe(false)
+    expect(s.held.size).toBe(0)
+  })
+
+  it('tracks held notes', () => {
+    const s = run(start(), ...press(60, 64), ...release(60))
+    expect([...s.held]).toEqual([64])
+  })
+
+  it('marks the chord played only once it is checked', () => {
+    let s = run(start(), ...press(60, 64, 67))
+    expect(s.matched).toBe(false)
+    s = run(s, check())
+    expect(s.matched).toBe(true)
+    expect(current(s)).toBe('C')
+  })
+
+  it('ignores a wrong chord', () => {
+    const s = run(start(), ...press(60, 63, 67), check())
+    expect(s.matched).toBe(false)
+  })
+
+  it('moves on only after every key is released', () => {
+    let s = run(start(), ...press(60, 64, 67), check(), ...release(60, 64))
+    expect(current(s)).toBe('C')
+    s = run(s, ...release(67))
+    expect(current(s)).toBe('F')
+    expect(s.matched).toBe(false)
+  })
+
+  it('moves on after all notes off', () => {
+    const s = run(start(), ...press(60, 64, 67), check(), { type: 'allOff' })
+    expect(current(s)).toBe('F')
+  })
+
+  it('does not count a chord twice while it is held', () => {
+    let s = run(start(), ...press(60, 64, 67), check(), ...release(64), ...press(64), check())
+    expect(current(s)).toBe('C')
+    s = run(s, ...release(60, 64, 67))
+    expect(current(s)).toBe('F')
+  })
+
+  it('appends more chords when the queue runs low, and keeps a short history', () => {
+    let s = start()
+    const play = { C: [60, 64, 67], F: [65, 69, 72], G: [67, 71, 74], Am: [69, 72, 76] }
+    for (let i = 0; i < 10; i++) {
+      const notes = play[current(s)]
+      s = run(s, ...press(...notes), check(stream(4, s.queue.length)), ...release(...notes))
+    }
+    expect(s.idx).toBe(HISTORY)
+    expect(s.queue.length).toBeGreaterThan(s.idx + 2)
+    expect(new Set(s.queue.map((c) => c.id)).size).toBe(s.queue.length) // ids stay unique
+  })
+
+  it('replaces the queue when settings come with a new stream', () => {
+    let s = run(start(), ...press(60, 64, 67), check())
+    s = reducer(s, { type: 'settings', settings: { ...DEFAULT_SETTINGS, chordType: 'sevenths' }, stream: stream(3, 1) })
+    expect(current(s)).toBe('F')
+    expect(s.matched).toBe(false)
+    expect(s.settings.chordType).toBe('sevenths')
+  })
+
+  it('keeps the queue when settings come without a stream', () => {
+    const s = reducer(start(), { type: 'settings', settings: { ...DEFAULT_SETTINGS, showNames: false }, stream: null })
+    expect(current(s)).toBe('C')
+    expect(s.settings.showNames).toBe(false)
+  })
+})
