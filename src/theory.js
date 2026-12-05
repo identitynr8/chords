@@ -40,9 +40,14 @@ const QUALITIES = {
   '3,6,9': { suffix: '°7', upper: false, numeral: '°7' },
   '3,7,11': { suffix: 'm(maj7)', upper: false, numeral: '(maj7)' },
   '4,8,11': { suffix: '+maj7', upper: true, numeral: '+maj7' },
+  // Suspended chords: the third is replaced by the 2nd or the 4th.
+  '2,7': { suffix: 'sus2', upper: true, numeral: 'sus2' },
+  '5,7': { suffix: 'sus4', upper: true, numeral: 'sus4' },
+  '5,7,10': { suffix: '7sus4', upper: true, numeral: '7sus4' },
 }
 
-// Progressions as scale degrees (1-based). "h" = take the chord from harmonic minor (raised 7th).
+// Progressions as scale degrees (1-based). "h" = take the chord from harmonic minor (raised 7th);
+// "s2" / "s4" = suspended chord (sus2 / sus4), usually resolving to the plain chord.
 const PROGRESSIONS = {
   major: [
     ['1', '4', '5', '1'],
@@ -55,6 +60,9 @@ const PROGRESSIONS = {
     ['3', '6', '2', '5', '1'],
     ['4', '5', '3', '6'],
     ['1', '3', '4', '5'],
+    ['1', '5s4', '5', '1'],
+    ['1', '4', '5s4', '5'],
+    ['1s2', '1', '4s2', '4'],
   ],
   minor: [
     ['1', '4', '5h', '1'],
@@ -65,6 +73,8 @@ const PROGRESSIONS = {
     ['1', '4', '7', '3'],
     ['1', '4', '5', '1'],
     ['6', '7', '1'],
+    ['1', '4', '5s4', '5h', '1'],
+    ['1s2', '1', '6', '5s4', '5h'],
   ],
 }
 
@@ -119,13 +129,25 @@ export function pcName(pc, key) {
   return (key.flats ? FLAT_NAMES : SHARP_NAMES)[pc]
 }
 
-export function buildChord(key, degree, { harmonic = false, seventh = false } = {}) {
+/**
+ * Diatonic chord on a scale degree (0-based). `sus` (2 or 4) replaces the third with that scale step.
+ * A suspended chord only gets a seventh when the result is a 7sus4; otherwise it stays a triad.
+ */
+export function buildChord(key, degree, { harmonic = false, seventh = false, sus = null } = {}) {
   const src = harmonic ? key.harmonic : key.scale
-  const steps = seventh ? [0, 2, 4, 6] : [0, 2, 4]
-  const tones = steps.map((k) => src[(degree + k) % 7])
+  const third = sus ? sus - 1 : 2
+  const make = (withSeventh) => {
+    const steps = withSeventh ? [0, third, 4, 6] : [0, third, 4]
+    const tones = steps.map((k) => src[(degree + k) % 7])
+    const intervals = tones
+      .slice(1)
+      .map((t) => (t.pc - tones[0].pc + 12) % 12)
+      .sort((a, b) => a - b)
+    return { tones, q: QUALITIES[intervals.join(',')] }
+  }
+  let { tones, q } = make(seventh)
+  if (!q && sus && seventh) ({ tones, q } = make(false))
   const root = tones[0]
-  const intervals = tones.slice(1).map((t) => (t.pc - root.pc + 12) % 12)
-  const q = QUALITIES[intervals.join(',')]
   const base = NUMERALS[degree]
   return {
     degree,
@@ -151,7 +173,11 @@ const seventh = (chordType) => chordType === 'sevenths' || (chordType === 'mixed
 function generateOnce(key, { source, chordType }, previous) {
   if (source === 'progressions') {
     return pick(PROGRESSIONS[key.mode]).map((step) =>
-      buildChord(key, parseInt(step, 10) - 1, { harmonic: step.endsWith('h'), seventh: seventh(chordType) }),
+      buildChord(key, parseInt(step, 10) - 1, {
+        harmonic: step.endsWith('h'),
+        sus: step.includes('s') ? Number(step.split('s')[1]) : null,
+        seventh: seventh(chordType),
+      }),
     )
   }
   // Random: start on the tonic only at the very beginning, never repeat a chord back to back.
