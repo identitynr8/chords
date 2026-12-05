@@ -456,7 +456,7 @@ input:focus-visible {
 
 /* "Highlight scale": a translucent blue tint on every key in the scale. */
 .key.white.in-scale {
-  background: color-mix(in srgb, var(--scale-tint) 22%, var(--key-white));
+  background: color-mix(in srgb, var(--scale-tint) 14%, var(--key-white));
 }
 
 .key.black.in-scale {
