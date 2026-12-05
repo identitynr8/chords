@@ -43,10 +43,10 @@ export default function App() {
     [settings.showHints, current],
   )
 
-  // Keyboard range C3–C6, widened if notes outside it are held.
+  // Keyboard range C2–C7 (five octaves), widened if notes outside it are held.
   const heldList = [...held]
-  const low = Math.min(48, ...heldList.map((n) => n - (n % 12)))
-  const high = Math.max(84, ...heldList.map((n) => n - (n % 12) + 12))
+  const low = Math.min(36, ...heldList.map((n) => n - (n % 12)))
+  const high = Math.max(96, ...heldList.map((n) => n - (n % 12) + 12))
 
   return (
     <div className="app">
