@@ -59,7 +59,7 @@ export function KeySignature({ signature }) {
         {[0, 2, 4, 6, 8].map((step) => (
           <line key={step} x1="0" x2={width} y1={stepY(step)} y2={stepY(step)} strokeWidth="1" />
         ))}
-        <text className="clef" x="3" y={stepY(2)} fontSize={SPACE * 4} stroke="none">
+        <text className="clef" x="3" y={stepY(0)} fontSize={SPACE * 4} stroke="none">
           𝄞
         </text>
         {steps.slice(0, count).map((step, i) => (
