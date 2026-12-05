@@ -12,6 +12,7 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 - **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. Once the chord is right, its card turns green; release all keys to move on to the next chord. The page also names whatever you are playing, e.g. `Am/C`.
 - **Chord types:** triads, seventh chords, or a mix where each chord is randomly one or the other.
 - **Show chord names:** turn off to see only Roman numerals.
+- **Highlight scale:** tints the keys of the selected scale on the on-screen keyboard.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
 - **On-screen keyboard:** shows the keys you are holding: green if the note belongs to the current chord, red if it does not. It is display only: a MIDI keyboard is required.
 

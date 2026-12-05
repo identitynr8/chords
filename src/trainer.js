@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   source: 'progressions',
   chordType: 'triads', // 'triads' | 'sevenths' | 'mixed'
   showNames: true,
+  highlightScale: false,
 }
 
 // Notes of a chord never land at exactly the same moment, so a chord is only judged once

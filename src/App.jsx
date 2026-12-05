@@ -92,6 +92,11 @@ export default function App() {
             <span className="field-label">Options</span>
             <div className="row toggles">
               <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
+              <Toggle
+                label="Highlight scale"
+                checked={settings.highlightScale}
+                onChange={(v) => updateSettings({ highlightScale: v })}
+              />
             </div>
           </div>
         </div>
@@ -103,8 +108,8 @@ export default function App() {
             <h2>
               {settings.tonic} {settings.mode}
             </h2>
-            <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
             <KeySignature signature={keySignature(key)} />
+            <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
           </div>
 
           <div className="cards">
@@ -153,6 +158,7 @@ export default function App() {
         high={high}
         held={held}
         chordPcs={current.pcs}
+        scalePcs={settings.highlightScale ? key.scale.map((n) => n.pc) : null}
       />
     </div>
   )
