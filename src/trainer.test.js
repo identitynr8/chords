@@ -64,6 +64,25 @@ describe('trainer reducer', () => {
     expect(current(s)).toBe('F')
   })
 
+  it('moves on when a key outside the played chord is pressed, keeping the held ones', () => {
+    // C played; keep C and E down and add F and A: that is F (C F A), the next chord
+    let s = run(start(), ...press(60, 64, 67), check(), ...release(67), ...press(65))
+    expect(current(s)).toBe('F')
+    expect(s.matched).toBe(false)
+    s = run(s, ...press(69), ...release(64), check())
+    expect(s.matched).toBe(true)
+  })
+
+  it('moves on when the keys still held form the next chord', () => {
+    // Am7 then C: play A C E G, then let go of A
+    const am7 = { ...buildChord(C, 5, { variant: 'seventh' }), tonic: 'C', mode: 'major', progression: null }
+    let s = initialState(DEFAULT_SETTINGS, { chords: [am7, chord(0), chord(3)], gen: stream(1).gen })
+    s = run(s, ...press(57, 60, 64, 67), check(), ...release(57))
+    expect(current(s)).toBe('C')
+    s = run(s, check())
+    expect(s.matched).toBe(true)
+  })
+
   it('appends more chords when the queue runs low, and keeps a short history', () => {
     let s = start()
     const play = { C: [60, 64, 67], F: [65, 69, 72], G: [67, 71, 74], Am: [69, 72, 76] }
@@ -131,6 +150,15 @@ describe('broken chords', () => {
     expect(s.wrong.size).toBe(0)
     s = run(s, ...tap(64, 67), check())
     expect(current(s)).toBe('F')
+  })
+
+  it('moves on to the next chord with the bass note still held', () => {
+    // C/E played with the bass E kept down, then the next chord (F) starts
+    let s = run(start(true), ...press(64), ...tap(60, 67), check())
+    expect(s.matched).toBe(true)
+    s = run(s, ...press(65))
+    expect(current(s)).toBe('F')
+    expect([...s.played]).toEqual([65])
   })
 
   it('needs the bass note first when one is asked for', () => {

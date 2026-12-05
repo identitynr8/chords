@@ -116,14 +116,30 @@ const remove = (set, n) => {
   return next
 }
 
+// Once the current chord has been played, you don't have to let go of every key to move on (with a
+// smooth bass line you often keep the bass note down): pressing a key that isn't in the chord, or
+// (block chords) letting go of keys so that the ones still held form the next chord, moves on too.
+function movesOn(state, held, note) {
+  if (!state.matched || held.size === 0) return false
+  const chord = state.queue[state.idx]
+  if (note != null) return !chord.pcs.includes(note % 12)
+  const next = state.queue[state.idx + 1]
+  return state.settings.style !== 'broken' && next && !chordMatches(held, chord) && chordMatches(held, next)
+}
+
 export function reducer(state, action) {
   switch (action.type) {
     case 'noteOn': {
-      const next = state.settings.style === 'broken' ? brokenNoteOn(state, action.note) : state
-      return withHeld(next, add(state.held, action.note))
+      const held = add(state.held, action.note)
+      let next = movesOn(state, held, action.note) ? advance(state) : state
+      if (state.settings.style === 'broken') next = brokenNoteOn(next, action.note)
+      return withHeld(next, held)
     }
-    case 'noteOff':
-      return withHeld({ ...state, wrong: remove(state.wrong, action.note) }, remove(state.held, action.note))
+    case 'noteOff': {
+      const held = remove(state.held, action.note)
+      const next = { ...state, wrong: remove(state.wrong, action.note) }
+      return movesOn(state, held) ? { ...advance(next), held } : withHeld(next, held)
+    }
     case 'allOff':
       return withHeld({ ...state, wrong: EMPTY }, EMPTY)
     case 'check':
