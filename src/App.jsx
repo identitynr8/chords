@@ -248,7 +248,7 @@ export default function App() {
         scalePcs={settings.highlightScale ? key.scale.map((n) => n.pc) : null}
       />
 
-      <Stats stats={stats} />
+      <Stats stats={stats} currentKey={keyName(current.tonic, current.mode)} />
     </div>
   )
 }

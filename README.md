@@ -26,7 +26,10 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
   - Show chord names: turn off to see only Roman numerals.
   - Highlight scale: tints the keys of the selected scale light blue on the on-screen keyboard (natural minor in minor keys).
   - Focus on weak spots: picks slow chords, progressions and (with random key changes) keys more often. Chords and keys you have not played yet count as slow.
-- **Your times:** a panel under the keyboard lists your slowest chords and keys.
+- **Your times:** a panel under the keyboard with one tab per key you have practised.
+  - Each tab shows the key's average time, and opens a list of that key's chords, slowest first.
+  - Tabs are in a fixed order: major keys round the circle of fifths, then minor keys.
+  - The panel shows the key you are playing, following key changes, until you pick a tab yourself.
   - A chord is timed from when it becomes current until you play it, and the average follows your last 10 or so attempts. Pauses over 15 seconds count as 15 seconds.
   - Chords are timed per key: G in C major is timed separately from G in G major.
   - Times are saved in the browser's local storage, so there is no account and nothing leaves your computer. Reset clears them.
@@ -62,7 +65,7 @@ One-time setup: in the repository go to **Settings → Pages** and set **Source*
 | `src/theory.js` | Key spelling, chords (diatonic, borrowed, secondary dominants), progressions, the chord stream with key changes, chord matching and naming |
 | `src/trainer.js` | Reducer for trainer state: held notes, the queue of chords and progress |
 | `src/stats.js` | Practice times per chord (in each key) and per key, saved in local storage |
-| `src/Stats.jsx` | "Your times" panel |
+| `src/Stats.jsx` | "Your times" panel, with a tab per key |
 | `src/useMidi.js` | Web MIDI hook: access, input list, note on and off events |
 | `src/Keyboard.jsx` | On-screen piano keyboard |
 | `src/KeySignature.jsx` | Key signature on a treble staff |

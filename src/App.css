@@ -594,11 +594,33 @@ input:focus-visible {
   color: var(--muted);
 }
 
-.stats-tables {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px 40px;
-  margin-top: 10px;
+.stats-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.stats-tabs button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.stats-tabs button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.stats-tab-time {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .stats h3 {
@@ -614,6 +636,12 @@ input:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
+  columns: 220px; /* slowest first, reading down each column */
+  column-gap: 40px;
+}
+
+.stats li {
+  break-inside: avoid;
 }
 
 .stats li {
@@ -622,10 +650,6 @@ input:focus-visible {
   gap: 12px;
   padding: 3px 0;
   border-bottom: 1px solid var(--border);
-}
-
-.stats-key {
-  color: var(--muted);
 }
 
 .stats-time {
