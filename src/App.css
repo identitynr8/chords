@@ -454,13 +454,13 @@ input:focus-visible {
   border: 1px solid #000;
 }
 
-/* "Highlight scale": a light accent tint on every key in the scale. */
+/* "Highlight scale": a translucent blue tint on every key in the scale. */
 .key.white.in-scale {
-  background: color-mix(in srgb, var(--accent) 18%, var(--key-white));
+  background: color-mix(in srgb, var(--scale-tint) 22%, var(--key-white));
 }
 
 .key.black.in-scale {
-  background: color-mix(in srgb, var(--accent) 45%, var(--key-black));
+  background: color-mix(in srgb, var(--scale-tint) 50%, var(--key-black));
 }
 
 /* Held keys are tinted rather than solid so the feedback isn't glaring. */

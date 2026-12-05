@@ -16,6 +16,7 @@
   --key-black: #2b211b;
   --key-edge: #cbbdaf;
   --key-label: #8a7b6e;
+  --scale-tint: #3d7fd1;
 
   font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -43,6 +44,7 @@
     --key-black: #0f0b08;
     --key-edge: #9c8d80;
     --key-label: #7a6a5e;
+    --scale-tint: #5f9cf0;
   }
 }
 
