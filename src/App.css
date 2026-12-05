@@ -589,6 +589,15 @@ input:focus-visible {
   background: color-mix(in srgb, var(--bad) 60%, var(--key-black));
 }
 
+/* Broken chords: notes played and released, still counted. */
+.key.white.held.good.played {
+  background: color-mix(in srgb, var(--good) 22%, var(--key-white));
+}
+
+.key.black.held.good.played {
+  background: color-mix(in srgb, var(--good) 35%, var(--key-black));
+}
+
 .key-label {
   position: absolute;
   bottom: 6px;

@@ -35,7 +35,8 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, null, () =>
     initialState(saved.settings, freshStream(saved.settings, getStats())),
   )
-  const { settings, queue, idx, matched, gen, held } = state
+  const { settings, queue, idx, matched, gen, held, played, wrong } = state
+  const broken = settings.style === 'broken'
   const midi = useMidi(inputId, dispatch)
 
   // With key rotation the key changes as you play: everything key-related follows the current chord.
@@ -56,32 +57,34 @@ export default function App() {
     dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next, stats) : null })
   }
 
-  // Judge the chord once the held keys stop changing. The action carries the continuation
-  // of the chord stream, used if the queue of upcoming chords is running low.
+  // Judge the chord once the held keys stop changing (broken chords: once a note has been added,
+  // even if it was already released). The action carries the continuation of the chord stream,
+  // used if the queue of upcoming chords is running low.
   useEffect(() => {
-    if (held.size === 0) return
+    if (held.size === 0 && !(broken && played.size > 0)) return
     const id = setTimeout(
       () => dispatch({ type: 'check', more: generateStream(settings, gen, LOOKAHEAD, getStats()) }),
       SETTLE_MS,
     )
     return () => clearTimeout(id)
-  }, [held, settings, gen])
+  }, [held, played, broken, settings, gen])
 
-  // Time each chord from when it becomes current until it is played correctly.
+  // Time each chord from when it becomes current until it is played correctly. Broken chords
+  // aren't timed: that would measure finger speed as much as knowing the chord.
   const shownAt = useRef({ id: null, t: 0 })
   const recorded = useRef(null)
   useEffect(() => {
     shownAt.current = { id: current.id, t: performance.now() }
   }, [current.id])
   useEffect(() => {
-    if (!matched || recorded.current === current.id || shownAt.current.id !== current.id) return
+    if (broken || !matched || recorded.current === current.id || shownAt.current.id !== current.id) return
     recorded.current = current.id
     recordTime(
       chordKey(current.name, current.tonic, current.mode),
       keyName(current.tonic, current.mode),
       performance.now() - shownAt.current.t,
     )
-  }, [matched, current])
+  }, [matched, current, broken])
 
   // After a while on the same chord, show its chord tones (see STUCK_MS).
   const [stuckOn, setStuckOn] = useState(null)
@@ -162,6 +165,18 @@ export default function App() {
                 { value: 'sevenths', label: 'Sevenths' },
                 { value: 'extended', label: 'Extended' },
                 { value: 'mixed', label: 'Mixed' },
+              ]}
+            />
+          </div>
+
+          <div className="field">
+            <span className="field-label">Playing</span>
+            <Segmented
+              value={settings.style}
+              onChange={(style) => updateSettings({ style })}
+              options={[
+                { value: 'block', label: 'Block chords' },
+                { value: 'broken', label: 'Broken chords' },
               ]}
             />
           </div>
@@ -287,9 +302,13 @@ export default function App() {
           </div>
 
           <p className="instructions">
-            {settings.voicing === 'any'
-              ? 'Hold all notes of the chord at once. Any voicing works.'
-              : 'Hold all notes of the chord at once, with the bass note (after the slash) lowest.'}
+            {broken
+              ? settings.voicing === 'any'
+                ? 'Play the notes of the chord one after another, in any order.'
+                : 'Play the notes of the chord one after another, starting with the bass note (after the slash).'
+              : settings.voicing === 'any'
+                ? 'Hold all notes of the chord at once. Any voicing works.'
+                : 'Hold all notes of the chord at once, with the bass note (after the slash) lowest.'}
           </p>
         </div>
 
@@ -318,8 +337,10 @@ export default function App() {
             )}
           </p>
           <p className="status-sub">
-            {held.size > 0 &&
-              `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
+            {broken
+              ? played.size > 0 && `Played so far: ${[...played].map(noteLabel).join(' ')}`
+              : held.size > 0 &&
+                `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
           </p>
         </div>
       </main>
@@ -329,7 +350,9 @@ export default function App() {
         high={high}
         held={held}
         chordPcs={current.pcs}
-        bassPc={current.bass?.pc ?? null}
+        bassPc={broken ? null : (current.bass?.pc ?? null)}
+        played={broken ? played : null}
+        wrong={wrong}
         scalePcs={settings.highlightScale ? key.scale.map((n) => n.pc) : null}
       />
 

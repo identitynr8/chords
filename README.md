@@ -1,6 +1,6 @@
 # Chord Trainer
 
-A browser page for learning common chords and chord progressions in every key on a MIDI keyboard. Pick a key, and the page gives you an endless stream of chords from that key. Play each one on your MIDI keyboard. The page waits until you play the right chord, then moves to the next one. It can move through all the keys for you, drill one progression in all 12 keys, ask for inversions and smooth bass lines, and keep track of which chords and keys take you longest and how that changes over time.
+A browser page for learning common chords and chord progressions in every key on a MIDI keyboard. Pick a key, and the page gives you an endless stream of chords from that key. Play each one on your MIDI keyboard. The page waits until you play the right chord, then moves to the next one. It can move through all the keys for you, drill one progression in all 12 keys, ask for inversions and smooth bass lines, take chords as block or broken chords, and keep track of which chords and keys take you longest and how that changes over time.
 
 It is a purely frontend app (React + Vite). There is no backend: MIDI input comes straight from the browser through the [Web MIDI API](https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API).
 
@@ -23,6 +23,9 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
   - Extended: each chord becomes a 6, add9 or 9 chord (C6, Dm(add9), Fmaj9, G9, …) that fits the key, or a seventh chord where none does.
   - Mixed: each chord is randomly a triad, a seventh or an extended chord.
   - Secondary dominants are always seventh chords, and borrowed chords in minor keys are always triads.
+- **Playing:**
+  - Block chords: hold all the chord's notes at once.
+  - Broken chords: play the notes one after another, in any order and octave; you don't have to hold them. When a bass note is asked for (see Bass), it must be the first note. A note that isn't in the chord, or a chord tone played before the bass note, turns red and starts the chord again. Notes played so far stay lit on the on-screen keyboard and are listed under the cards. Broken chords are not timed (see Your times).
 - **Bass:**
   - Any: any voicing counts.
   - Inversions: each chord asks for a bass note (C/E, G7/F), which must be the lowest note you play. With chord names hidden, the card says which inversion instead.
@@ -38,7 +41,7 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
   - Each tab shows the key's average time, and opens a chart of your average time per day in that key (the last 30 days you practised it; hover a column for its numbers) and a list of that key's chords, slowest first.
   - Tabs are in a fixed order: major keys round the circle of fifths, then minor keys.
   - The panel shows the key you are playing, following key changes, until you pick a tab yourself.
-  - A chord is timed from when it becomes current until you play it, and the average follows your last 10 or so attempts. Pauses over 15 seconds count as 15 seconds.
+  - A block chord is timed from when it becomes current until you play it, and the average follows your last 10 or so attempts. Pauses over 15 seconds count as 15 seconds. Broken chords are not timed, as the time would measure finger speed as much as knowing the chord.
   - Chords are timed per key: G in C major is timed separately from G in G major.
   - Times, and a year of daily history, are saved in the browser's local storage, so there is no account and nothing leaves your computer. Reset clears them.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open. If the input you picked is not connected, the page listens to all inputs.

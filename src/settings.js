@@ -10,6 +10,7 @@ const CHOICES = {
   mode: ['major', 'minor'],
   source: ['progressions', 'drill', 'random'],
   voicing: ['any', 'inversions', 'smooth'],
+  style: ['block', 'broken'],
   chordType: ['triads', 'sevenths', 'extended', 'mixed'],
   rotate: ['off', 'fifths', 'random'],
   rotateEvery: [1, 2, 4, 8],

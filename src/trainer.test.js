@@ -90,3 +90,58 @@ describe('trainer reducer', () => {
     expect(s.settings.showNames).toBe(false)
   })
 })
+
+describe('broken chords', () => {
+  const start = (bass) => {
+    const s = initialState({ ...DEFAULT_SETTINGS, style: 'broken' }, stream(3))
+    if (!bass) return s
+    const queue = [...s.queue]
+    queue[0] = { ...queue[0], name: 'C/E', bass: queue[0].tones[1] }
+    return { ...s, queue }
+  }
+  const tap = (...notes) => notes.flatMap((n) => [...press(n), ...release(n)])
+
+  it('counts notes played one after another, even after release', () => {
+    let s = run(start(), ...tap(60, 64))
+    expect([...s.played]).toEqual([60, 64])
+    s = run(s, check())
+    expect(current(s)).toBe('C')
+    s = run(s, ...tap(67), check())
+    expect(current(s)).toBe('F') // complete and nothing held: straight on
+  })
+
+  it('waits for release when the last note is still held', () => {
+    let s = run(start(), ...tap(60, 64), ...press(67), check())
+    expect(s.matched).toBe(true)
+    expect(current(s)).toBe('C')
+    s = run(s, ...release(67))
+    expect(current(s)).toBe('F')
+  })
+
+  it('accepts any order and octave', () => {
+    const s = run(start(), ...tap(79, 48, 64), check())
+    expect(current(s)).toBe('F')
+  })
+
+  it('starts again after a wrong note, and marks it while held', () => {
+    let s = run(start(), ...tap(60, 64), ...press(62))
+    expect(s.played.size).toBe(0)
+    expect([...s.wrong]).toEqual([62])
+    s = run(s, ...release(62), ...tap(67), check())
+    expect(current(s)).toBe('C') // only G counted so far
+    s = run(s, ...tap(60, 64), check())
+    expect(current(s)).toBe('F')
+  })
+
+  it('needs the bass note first when one is asked for', () => {
+    let s = run(start(true), ...tap(60))
+    expect(s.played.size).toBe(0) // C first, but the bass is E
+    s = run(s, ...tap(64, 60, 67), check())
+    expect(current(s)).toBe('F')
+  })
+
+  it('also counts the notes played together as a block chord', () => {
+    const s = run(start(), ...press(60, 64, 67), check())
+    expect(s.matched).toBe(true)
+  })
+})
