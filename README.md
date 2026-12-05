@@ -11,11 +11,9 @@ It is a purely frontend app (React + Vite). There is no backend: MIDI input come
 - **Endless chord stream:** common progressions played back to back (I–V–vi–IV, ii–V–I, i–iv–V–i, …), or random chords from the key. The page shows three cards: the chord just played, the chord to play now (under a fixed arrow) and the one after it. When you move on, the cards slide left under the arrow. In minor keys, the progressions that use V take it from harmonic minor.
 - **Chord detection:** a chord counts when you hold exactly its notes, in any voicing, inversion or octave, with doubled notes allowed. The sustain pedal is ignored, so only keys you are holding count. Once the chord is right, its card turns green; release all keys to move on to the next chord. The page also names whatever you are playing, e.g. `Am/C`.
 - **Chord types:** triads, seventh chords, or a mix where each chord is randomly one or the other.
-- **Options:**
-  - Show chord names: turn off to see only Roman numerals.
-  - Hints: shows the target notes on the on-screen keyboard and colours held keys green or red.
+- **Show chord names:** turn off to see only Roman numerals.
 - **MIDI inputs:** listen to all inputs or pick one. Devices can be plugged in or unplugged while the page is open.
-- **On-screen keyboard:** shows the keys you are holding. It is display only: a MIDI keyboard is required.
+- **On-screen keyboard:** shows the keys you are holding: green if the note belongs to the current chord, red if it does not. It is display only: a MIDI keyboard is required.
 
 ## Browser support
 

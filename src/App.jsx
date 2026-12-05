@@ -4,7 +4,7 @@ import { CircleOfFifths } from './CircleOfFifths'
 import { KeySignature } from './KeySignature'
 import { Keyboard } from './Keyboard'
 import { useMidi } from './useMidi'
-import { generateStream, hintVoicing, identifyChord, keySignature, makeKey, noteLabel } from './theory'
+import { generateStream, identifyChord, keySignature, makeKey, noteLabel } from './theory'
 import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
 const freshStream = (settings) =>
@@ -38,10 +38,6 @@ export default function App() {
   const start = Math.max(0, idx - HISTORY)
   const shown = queue.slice(start, idx + LOOKAHEAD + 1)
   const playing = identifyChord(held, key)
-  const hint = useMemo(
-    () => new Set(settings.showHints ? hintVoicing(current) : []),
-    [settings.showHints, current],
-  )
 
   // Keyboard range C2–C7 (five octaves), widened if notes outside it are held.
   const heldList = [...held]
@@ -96,7 +92,6 @@ export default function App() {
             <span className="field-label">Options</span>
             <div className="row toggles">
               <Toggle label="Show chord names" checked={settings.showNames} onChange={(v) => updateSettings({ showNames: v })} />
-              <Toggle label="Hints" checked={settings.showHints} onChange={(v) => updateSettings({ showHints: v })} />
             </div>
           </div>
         </div>
@@ -154,11 +149,10 @@ export default function App() {
       </main>
 
       <Keyboard
-        hint={hint}
-        feedbackPcs={settings.showHints ? new Set(current.pcs) : null}
         low={low}
         high={high}
         held={held}
+        chordPcs={current.pcs}
       />
     </div>
   )

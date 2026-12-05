@@ -219,17 +219,6 @@ export function identifyChord(held, key) {
   return null
 }
 
-/** Close root-position voicing of a chord starting around middle C (for hints). */
-export function hintVoicing(chord) {
-  let prev = 60 + chord.root.pc - 1
-  return chord.pcs.map((pc) => {
-    let n = prev + 1
-    while (n % 12 !== pc) n++
-    prev = n
-    return n
-  })
-}
-
 export function noteLabel(midi) {
   return `${SHARP_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`
 }
