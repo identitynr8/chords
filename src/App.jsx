@@ -1,26 +1,44 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { CircleOfFifths } from './CircleOfFifths'
 import { KeySignature } from './KeySignature'
 import { Keyboard } from './Keyboard'
+import { Stats } from './Stats'
+import { getStats, recordTime, subscribe } from './stats'
 import { useMidi } from './useMidi'
-import { generateStream, identifyChord, keySignature, makeKey, noteLabel } from './theory'
+import {
+  chordKey,
+  generateStream,
+  identifyChord,
+  keyName,
+  keySignature,
+  makeKey,
+  noteLabel,
+  startGenerator,
+} from './theory'
 import { DEFAULT_SETTINGS, HISTORY, LOOKAHEAD, SETTLE_MS, initialState, reducer } from './trainer'
 
-const freshStream = (settings) =>
-  generateStream(makeKey(settings.tonic, settings.mode), settings, null, LOOKAHEAD + 1)
+const freshStream = (settings, stats) =>
+  generateStream(settings, startGenerator(settings.tonic, settings.mode), LOOKAHEAD + 1, stats)
 
 export default function App() {
   const [inputId, setInputId] = useState('all')
-  const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS)))
-  const { settings, queue, idx, matched, lastChunk, held } = state
+  const stats = useSyncExternalStore(subscribe, getStats)
+  const [state, dispatch] = useReducer(reducer, null, () => initialState(freshStream(DEFAULT_SETTINGS, getStats())))
+  const { settings, queue, idx, matched, gen, held } = state
   const midi = useMidi(inputId, dispatch)
-  const key = useMemo(() => makeKey(settings.tonic, settings.mode), [settings.tonic, settings.mode])
+
+  // With key rotation the key changes as you play: everything key-related follows the current chord.
+  const current = queue[idx]
+  const key = useMemo(() => makeKey(current.tonic, current.mode), [current.tonic, current.mode])
 
   function updateSettings(patch) {
     const next = { ...settings, ...patch }
-    const regenerate = ['tonic', 'mode', 'source', 'chordType'].some((k) => k in patch)
-    dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next) : null })
+    const newKey = 'tonic' in patch
+    const regenerate = newKey || ['source', 'chordType'].some((k) => k in patch)
+    // A new chord stream starts in the chosen key, or else in the key being played now.
+    if (regenerate && !newKey) Object.assign(next, { tonic: current.tonic, mode: current.mode })
+    dispatch({ type: 'settings', settings: next, stream: regenerate ? freshStream(next, stats) : null })
   }
 
   // Judge the chord once the held keys stop changing. The action carries the continuation
@@ -28,13 +46,28 @@ export default function App() {
   useEffect(() => {
     if (held.size === 0) return
     const id = setTimeout(
-      () => dispatch({ type: 'check', more: generateStream(key, settings, lastChunk, LOOKAHEAD) }),
+      () => dispatch({ type: 'check', more: generateStream(settings, gen, LOOKAHEAD, getStats()) }),
       SETTLE_MS,
     )
     return () => clearTimeout(id)
-  }, [held, key, settings, lastChunk])
+  }, [held, settings, gen])
 
-  const current = queue[idx]
+  // Time each chord from when it becomes current until it is played correctly.
+  const shownAt = useRef({ id: null, t: 0 })
+  const recorded = useRef(null)
+  useEffect(() => {
+    shownAt.current = { id: current.id, t: performance.now() }
+  }, [current.id])
+  useEffect(() => {
+    if (!matched || recorded.current === current.id || shownAt.current.id !== current.id) return
+    recorded.current = current.id
+    recordTime(
+      chordKey(current.name, current.tonic, current.mode),
+      keyName(current.tonic, current.mode),
+      performance.now() - shownAt.current.t,
+    )
+  }, [matched, current])
+
   const start = Math.max(0, idx - HISTORY)
   const shown = queue.slice(start, idx + LOOKAHEAD + 1)
   const playing = identifyChord(held, key)
@@ -54,8 +87,8 @@ export default function App() {
       <section className="controls">
         <div className="field key-field">
           <CircleOfFifths
-            tonic={settings.tonic}
-            mode={settings.mode}
+            tonic={current.tonic}
+            mode={current.mode}
             onChange={(tonic, mode) => updateSettings({ tonic, mode })}
           />
         </div>
@@ -83,9 +116,41 @@ export default function App() {
               options={[
                 { value: 'triads', label: 'Triads' },
                 { value: 'sevenths', label: 'Sevenths' },
+                { value: 'extended', label: 'Extended' },
                 { value: 'mixed', label: 'Mixed' },
               ]}
             />
+          </div>
+
+          <div className="field">
+            <span className="field-label">Change key</span>
+            <div className="row">
+              <Segmented
+                value={settings.rotate}
+                onChange={(rotate) => updateSettings({ rotate })}
+                options={[
+                  { value: 'off', label: 'Off' },
+                  { value: 'fifths', label: 'Circle of fifths' },
+                  { value: 'random', label: 'Random' },
+                ]}
+              />
+              {settings.rotate !== 'off' && (
+                <label className="every">
+                  every
+                  <select
+                    value={settings.rotateEvery}
+                    onChange={(e) => updateSettings({ rotateEvery: Number(e.target.value) })}
+                  >
+                    {[1, 2, 4, 8].map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                  {settings.source === 'random' ? 'groups of 4 chords' : 'progressions'}
+                </label>
+              )}
+            </div>
           </div>
 
           <div className="field">
@@ -97,6 +162,11 @@ export default function App() {
                 checked={settings.highlightScale}
                 onChange={(v) => updateSettings({ highlightScale: v })}
               />
+              <Toggle
+                label="Focus on weak spots"
+                checked={settings.focusWeak}
+                onChange={(v) => updateSettings({ focusWeak: v })}
+              />
             </div>
           </div>
         </div>
@@ -106,7 +176,7 @@ export default function App() {
         <div className="stage-top">
           <div className="key-heading">
             <h2>
-              {settings.tonic} {settings.mode}
+              {current.tonic} {current.mode}
             </h2>
             <KeySignature signature={keySignature(key)} />
             <p className="scale">{key.scale.map((n) => n.name).join(' · ')}</p>
@@ -132,7 +202,12 @@ export default function App() {
                     aria-hidden={hidden || undefined}
                     aria-current={offset === 0 ? 'step' : undefined}
                   >
-                    <span className="numeral">{chord.numeral}</span>
+                    {chord.newKey && (
+                      <span className="card-key">
+                        {chord.tonic} {chord.mode}
+                      </span>
+                    )}
+                    <span className={`numeral${chord.numeral.length > 6 ? ' long' : ''}`}>{chord.numeral}</span>
                     <span className="chord-name">
                       {settings.showNames || state === 'done' || state === 'current matched' ? chord.name : '?'}
                     </span>
@@ -146,6 +221,18 @@ export default function App() {
         </div>
 
         <div className="status" aria-live="polite">
+          <p className="progression">
+            {current.progression && (
+              <>
+                {current.progression.name && <span className="progression-name">{current.progression.name}</span>}
+                {current.progression.numerals.map((numeral, i) => (
+                  <span key={i} className={i === current.progression.step ? 'step now' : 'step'}>
+                    {numeral}
+                  </span>
+                ))}
+              </>
+            )}
+          </p>
           <p className="status-sub">
             {held.size > 0 &&
               `You're playing: ${playing ?? [...held].sort((a, b) => a - b).map(noteLabel).join(' ')}`}
@@ -160,6 +247,8 @@ export default function App() {
         chordPcs={current.pcs}
         scalePcs={settings.highlightScale ? key.scale.map((n) => n.pc) : null}
       />
+
+      <Stats stats={stats} />
     </div>
   )
 }

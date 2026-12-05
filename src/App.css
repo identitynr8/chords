@@ -94,9 +94,22 @@ input:focus-visible {
 }
 
 .other-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-content: start;
+  gap: 16px 32px;
+}
+
+.every {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.every select {
+  padding: 4px 6px;
 }
 
 /* Circle of fifths key picker */
@@ -173,6 +186,10 @@ input:focus-visible {
 
   .key-field {
     align-items: center;
+  }
+
+  .segmented button {
+    padding-inline: 10px;
   }
 }
 
@@ -380,6 +397,21 @@ input:focus-visible {
   font-size: 1.6rem;
   font-weight: 700;
   font-family: Georgia, 'Times New Roman', serif;
+  white-space: nowrap;
+}
+
+.chord-card .numeral.long {
+  font-size: 1.2rem;
+}
+
+/* On the first chord after a key change. */
+.card-key {
+  position: absolute;
+  top: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .chord-card .chord-name {
@@ -418,6 +450,37 @@ input:focus-visible {
   align-items: center;
   gap: 8px;
   text-align: center;
+}
+
+.progression {
+  min-height: 1.45em;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.progression-name {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.progression .step {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--muted);
+}
+
+.progression .step + .step::before {
+  content: '–';
+  margin-right: 8px;
+  color: var(--key-edge);
+}
+
+.progression .step.now {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .status-sub {
@@ -493,3 +556,84 @@ input:focus-visible {
   color: var(--text);
 }
 
+
+/* Practice stats */
+.stats {
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.stats-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.stats h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.stats-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.stats-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 40px;
+  margin-top: 10px;
+}
+
+.stats h3 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.stats ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  display: grid;
+  grid-template-columns: 1fr auto 3.5em;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-key {
+  color: var(--muted);
+}
+
+.stats-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-count {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
